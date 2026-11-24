@@ -120,5 +120,6 @@ STATUS = INITIALIZED / OWNER_ACCEPTED
 
 ## GitHub 独立仓库迁移（进行中）
 
-- `V20-GITHUB-STANDALONE-REPOSITORY-INIT-CONTINUE = IN_PROGRESS`：原仓库已改名为 `zhang960526/Shaco-Forge-0.1-Archive`，Repository ID `1383290823`；默认分支及改名前的分支、Tag 指向未变，尚未归档。新的私有空仓库 `zhang960526/Shaco-Forge` 已创建，Repository ID `1469601266`；初始提交及推送尚待执行。
-- 已有 `Shaco-Forge-Legacy` 与 `Shaco-Forge-Development` 未修改。独立源码快照正在准备；原产品工作区 Git 身份尚未切换。此记录不表示迁移完成或关闭。
+- `V20-GITHUB-STANDALONE-REPOSITORY-INIT-CONTINUE = IMPLEMENTED / OWNER_ACCEPTANCE_PENDING`：原仓库已改名并归档为 `zhang960526/Shaco-Forge-0.1-Archive`，Repository ID `1383290823`；默认分支及原分支、Tag 指向保持。新私有独立仓库 `zhang960526/Shaco-Forge` 的 Repository ID 为 `1469601266`，`main` 已推送唯一无父初始提交 `f86840753c1cb8039792b493798ebf440b236fcc`，远程树已核验。
+- 已有 `Shaco-Forge-Legacy` 与 `Shaco-Forge-Development` 未修改。正式开发目录 `C:\Project\Shaco-Forge-V2.0\Shaco-Forge` 已切换至新仓库独立历史，`origin` 为 `https://github.com/zhang960526/Shaco-Forge.git`，`main` 跟踪 `origin/main`。旧 Git 元数据及索引保存在 `C:\Project\Shaco-Forge-V2.0\V20-GITHUB-FINALIZE-BACKUP\old-product-original.git`，独立源码快照保留。此记录待 Architecture Owner 验收，不标记 CLOSED。
+- 本仓库为 Private，保留上游及字体许可声明；Shaco 自有源码及素材的许可范围仍以各自明确声明为准。固定 RC3 上游和完整 Runtime 需按源码说明准备；本次迁移未重建 Desktop 或重跑自动化功能测试。
