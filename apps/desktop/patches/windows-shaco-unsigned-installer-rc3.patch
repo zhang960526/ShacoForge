@@ -1,0 +1,145 @@
+diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
+index 638da14..2952506 100644
+--- a/apps/desktop/scripts/electron-builder-config.mjs
++++ b/apps/desktop/scripts/electron-builder-config.mjs
+@@ -73,7 +73,7 @@ export function createElectronBuilderConfig(
+     throw new Error('Shaco Forge requires a distinct Windows application ID')
+   }
+   if (packagesWindows && !unsigned) {
+-    throw new Error('Shaco Forge Windows Shell candidate supports unsigned directory builds only')
++    throw new Error('Shaco Forge Windows candidates must be unsigned')
+   }
+   const policy = (packagesMacOS || packagesWindows) && unsigned ? undefined : resolveDesktopPolicyEnvironment(env)
+   if (resolvedPlatform === 'win32') installWindowsDirectoryInstaller()
+@@ -139,10 +139,16 @@ export function createElectronBuilderConfig(
+       if (resolvedPlatform !== 'win32') return true
+       await promisify(execFile)('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+         fileURLToPath(new URL('./prepare-windows-installer.ps1', import.meta.url)),
+-        '-OutputDirectory', join(buildPaths.root, 'installer-ui')], {
++        '-OutputDirectory', join(buildPaths.root, 'installer-ui'), '-ShacoForge'], {
+         env: scrubWindowsSigningEnvironment(env), windowsHide: true,
+       })
+-      await writeFile(join(buildPaths.root, 'installer-ui', 'strings.nsh'), renderInstallerStrings(readInstallerLocales()), 'utf8')
++      const locales = readInstallerLocales().map(locale => ({
++        ...locale,
++        strings: Object.fromEntries(Object.entries(locale.strings).map(([key, text]) =>
++          [key, text.replaceAll('DeepSeek Harness', WINDOWS_PRODUCT_NAME)])),
++      }))
++      const strings = '!define SHACO_FORGE_INSTALLER\n' + renderInstallerStrings(locales)
++      await writeFile(join(buildPaths.root, 'installer-ui', 'strings.nsh'), strings, 'utf8')
+       if (windowsSigner !== undefined) {
+         await windowsSigner({ path: join(buildPaths.root, 'installer-ui', 'window-frame.dll'), hash: 'sha256', isNest: false })
+       }
+@@ -261,7 +267,7 @@ export function createElectronBuilderConfig(
+         publisherName: windowsSigner === undefined ? undefined : resolveWindowsUpdatePublisher(env.DSH_DESKTOP_WINDOWS_CER_FILE),
+         signingHashAlgorithms: ['sha256'],
+       },
+-      target: packagesWindows ? ['dir'] : ['nsis'],
++      target: ['nsis'],
+     },
+     linux: {
+       category: 'Development',
+diff --git a/apps/desktop/scripts/installer.nsh b/apps/desktop/scripts/installer.nsh
+index 219522f..a54f958 100644
+--- a/apps/desktop/scripts/installer.nsh
++++ b/apps/desktop/scripts/installer.nsh
+@@ -18,7 +18,9 @@ ManifestDPIAware true
+     !ifdef LANG_SIMPCHINESE
+       SetFont /LANG=${LANG_SIMPCHINESE} "Microsoft YaHei UI" 9
+     !endif
+-    !include "${INSTALLER_SOURCE_DIR}\uninstall.nsh"
++    !ifndef SHACO_FORGE_INSTALLER
++      !include "${INSTALLER_SOURCE_DIR}\uninstall.nsh"
++    !endif
+   !endif
+   !ifndef BUILD_UNINSTALLER
+     !include "${INSTALLER_SOURCE_DIR}\theme.nsh"
+@@ -94,7 +96,10 @@ ManifestDPIAware true
+ !macroend
+ 
+ !macro customUnInstall
+-  Call un.CleanData
++  ; In Shaco Forge the product AppData directory also contains persistent Harness data.
++  !ifndef SHACO_FORGE_INSTALLER
++    Call un.CleanData
++  !endif
+ !macroend
+ 
+ !macro customPageAfterChangeDir
+diff --git a/apps/desktop/scripts/prepare-windows-installer.ps1 b/apps/desktop/scripts/prepare-windows-installer.ps1
+index 5195891..d22eeb0 100644
+--- a/apps/desktop/scripts/prepare-windows-installer.ps1
++++ b/apps/desktop/scripts/prepare-windows-installer.ps1
+@@ -1,6 +1,6 @@
+ <# Compile the x86 DWM helper and raster assets embedded in the NSIS installer. #>
+ [CmdletBinding()]
+-param([string]$OutputDirectory, [switch]$TestProgress, [switch]$CompileProgressOnly)
++param([string]$OutputDirectory, [switch]$TestProgress, [switch]$CompileProgressOnly, [switch]$ShacoForge)
+ $ErrorActionPreference = 'Stop'
+ $installerRoot = Join-Path $PSScriptRoot '../installer'
+ if (-not $OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot '../.desktop-build/targets/win-x64/installer-ui' }
+@@ -68,7 +68,8 @@ if ($TestProgress -or $CompileProgressOnly) {
+     }
+ }
+ Add-Type -AssemblyName System.Drawing
+-foreach ($asset in @('brand', 'brand-2x', 'brand-dark', 'brand-dark-2x', 'uninstaller-sidebar')) {
++$logo = if ($ShacoForge) { [Drawing.Image]::FromFile((Join-Path $PSScriptRoot '../resources/shaco-app.png')) }
++try { foreach ($asset in @('brand', 'brand-2x', 'brand-dark', 'brand-dark-2x', 'uninstaller-sidebar')) {
+     $image = [Drawing.Image]::FromFile((Join-Path $installerRoot "assets/$asset.png"))
+     try {
+         $bitmap = [Drawing.Bitmap]::new($image.Width, $image.Height, [Drawing.Imaging.PixelFormat]::Format24bppRgb)
+@@ -77,10 +78,28 @@ foreach ($asset in @('brand', 'brand-2x', 'brand-dark', 'brand-dark-2x', 'uninst
+             try {
+                 $background = if ($asset -like '*dark*') { [Drawing.Color]::FromArgb(21, 21, 23) } else { [Drawing.Color]::White }
+                 $graphics.Clear($background)
+-                $graphics.DrawImage($image, 0, 0, $image.Width, $image.Height)
++                if ($ShacoForge) {
++                    $graphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
++                    $size = [int][Math]::Min($image.Height * 0.48, $image.Width * 0.58)
++                    $x = [int](($image.Width - $size) / 2)
++                    $top = if ($asset -eq 'uninstaller-sidebar') { [int](($image.Height - $size) / 2) } else { [int]($image.Height * 0.10) }
++                    $graphics.DrawImage($logo, $x, $top, $size, $size)
++                    if ($asset -ne 'uninstaller-sidebar') {
++                        $font = [Drawing.Font]::new('Segoe UI', [single]($image.Height * 0.14), [Drawing.FontStyle]::Bold, [Drawing.GraphicsUnit]::Pixel)
++                        $format = [Drawing.StringFormat]::new()
++                        try {
++                            $format.Alignment = [Drawing.StringAlignment]::Center
++                            $brush = if ($asset -like '*dark*') { [Drawing.Brushes]::White } else { [Drawing.Brushes]::Black }
++                            $point = [Drawing.PointF]::new([single]($image.Width / 2), [single]($top + $size + $image.Height * 0.07))
++                            $graphics.DrawString('Shaco Forge', $font, $brush, $point, $format)
++                        } finally { $format.Dispose(); $font.Dispose() }
++                    }
++                } else {
++                    $graphics.DrawImage($image, 0, 0, $image.Width, $image.Height)
++                }
+             } finally { $graphics.Dispose() }
+             $bitmap.Save((Join-Path $output "$asset.bmp"), [Drawing.Imaging.ImageFormat]::Bmp)
+         } finally { $bitmap.Dispose() }
+     } finally { $image.Dispose() }
+-}
++} } finally { if ($null -ne $logo) { $logo.Dispose() } }
+ Write-Output "Prepared native installer resources: $output"
+diff --git a/apps/desktop/tests/installer-packaging.spec.ts b/apps/desktop/tests/installer-packaging.spec.ts
+index eeab8ff..7f014cf 100644
+--- a/apps/desktop/tests/installer-packaging.spec.ts
++++ b/apps/desktop/tests/installer-packaging.spec.ts
+@@ -28,7 +28,7 @@ describe('installer preparation preserves application dependencies', () => {
+   it('rejects signed Windows builds for the Shaco Shell candidate', async () => {
+     const { createElectronBuilderConfig } = await import('../scripts/electron-builder-config.mjs')
+     expect(() => createElectronBuilderConfig({ DSH_DESKTOP_APP_ID: 'com.example.installer' }, 'win32', 'x64'))
+-      .toThrow('Shaco Forge Windows Shell candidate supports unsigned directory builds only')
++      .toThrow('Shaco Forge Windows candidates must be unsigned')
+   })
+   it.each(['win32', 'darwin'] as const)('preserves installer metadata and dependency ownership on %s', async (platform) => {
+     execute.mockClear()
+@@ -107,6 +107,10 @@ describe('installer preparation preserves application dependencies', () => {
+       DSH_DESKTOP_UNSIGNED: '1',
+     }, 'win32', 'x64')
+     expect(config.artifactName).toBe('shaco-forge-${version}-${os}-${arch}-unsigned.${ext}')
++    expect(config.win).toMatchObject({ target: ['nsis'], forceCodeSigning: false })
++    expect(config.nsis).toMatchObject({ oneClick: false, perMachine: false, allowElevation: false })
++    expect(config.protocols).toEqual([])
++    expect(config.publish).toBeNull()
+   })
+ 
+   it('packages every preload entry point the shell loads', async () => {

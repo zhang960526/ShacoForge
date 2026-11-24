@@ -1,0 +1,591 @@
+diff --git b/apps/desktop/resources/shaco-ui-0.3.4.tgz b/apps/desktop/resources/shaco-ui-0.3.4.tgz
+new file mode 100644
+index 0000000000000000000000000000000000000000..3bd470f1b9d61f17decbe6f54da3bef9d1044cd5
+GIT binary patch
+literal 3359
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/apps/desktop/scripts/prepare-dsh.ts b/apps/desktop/scripts/prepare-dsh.ts
+index a069888..64630e9 100644
+--- a/apps/desktop/scripts/prepare-dsh.ts
++++ b/apps/desktop/scripts/prepare-dsh.ts
+@@ -168,6 +168,13 @@ async function main(): Promise<void> {
+       await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'sign:dsh-native', () => signMacOSRuntime(DSH_OUTPUT_ROOT, resolveDesktopAppId(process.env), resolveMacOSSigningEnvironment(process.env), target.arch, cacheDirectory))
+       await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'sign:primary-native', () => signMacOSRuntime(join(RUNTIME_ROOT, 'primary-runtime'), resolveDesktopAppId(process.env), resolveMacOSSigningEnvironment(process.env), target.arch, cacheDirectory, 'primary'))
+     }
++    const brand = packageSet.packages.find(entry => entry.name === '@shaco-forge/harness-ui-customization')
++    if (brand !== undefined) {
++      const manifestPath = join(DSH_OUTPUT_ROOT, 'node_modules/@deepseek-ai/dsh/package.json')
++      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> }
++      manifest.dependencies[brand.name] = brand.version
++      writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`)
++    }
+     await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:manifests', () => prepareRuntimeManifests(DSH_OUTPUT_ROOT))
+     await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:primary-smoke', async () => smokePrimaryRuntime(join(RUNTIME_ROOT, 'primary-runtime')))
+     await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:write-descriptor', async () => {
+diff --git a/apps/desktop/scripts/prepare-package-set.ts b/apps/desktop/scripts/prepare-package-set.ts
+index 4cffa70..fca187c 100644
+--- a/apps/desktop/scripts/prepare-package-set.ts
++++ b/apps/desktop/scripts/prepare-package-set.ts
+@@ -95,7 +95,8 @@ export function selectDesktopPackageClosure(
+         && supportsTarget(optional.manifest, 'cpu', target.arch)) visit(dependency)
+     }
+   }
+-  for (const name of ROOT_PACKAGES) {
++  for (const name of [...ROOT_PACKAGES, ...(target.platform === 'win32' && available.has('@shaco-forge/harness-ui-customization')
++    ? ['@shaco-forge/harness-ui-customization'] : [])]) {
+     if (!available.has(name)) throw new Error(`desktop package set: packed inputs omit ${name}`)
+     visit(name)
+   }
+@@ -151,7 +152,16 @@ export function assertDesktopHostPackageFiles(files: readonly string[]): void {
+ export function prepareDesktopPackageSet(
+   inputs: readonly string[], output: string, target: ReturnType<typeof desktopTargetPlatform>,
+ ): void {
+-  const selected = selectDesktopPackageClosure(packedPackages(inputs), target)
++  const available = packedPackages(inputs)
++  if (target.platform === 'win32') {
++    const tarball = join(APP_ROOT, 'resources/shaco-ui-0.3.4.tgz')
++    const hash = createHash('sha256').update(readFileSync(tarball)).digest('hex')
++    if (hash !== 'aec98bdb6a86e54287ded734da9c9292a1888d24091d4806ca544fe50ea7553a') {
++      throw new Error('desktop package set: bundled Shaco UI archive hash mismatch')
++    }
++    available.set('@shaco-forge/harness-ui-customization', { tarball, manifest: packedManifest(tarball) })
++  }
++  const selected = selectDesktopPackageClosure(available, target)
+   const host = selected.find(packed => packed.manifest.name === DESKTOP_HOST_PACKAGE)
+   if (host === undefined) throw new Error(`desktop package set: selected closure omits ${DESKTOP_HOST_PACKAGE}`)
+   assertDesktopHostPackageFiles(tarballFiles(host.tarball))
+diff --git a/apps/desktop/src/locale.ts b/apps/desktop/src/locale.ts
+index fed4f6c..ab11a31 100644
+--- a/apps/desktop/src/locale.ts
++++ b/apps/desktop/src/locale.ts
+@@ -1559,6 +1559,7 @@ function shellMessages(messages: DesktopMessages): DesktopMessages {
+     openApplication: brand(messages.openApplication),
+     quitApplication: brand(messages.quitApplication),
+     quitTitle: brand(messages.quitTitle),
++    startupFailed: brand(messages.startupFailed),
+     welcomeTitle: WINDOWS_SHELL_PRODUCT_NAME,
+   }
+ }
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 0b9d40b..8eec400 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -7,7 +7,7 @@ import { DesktopUpdateSettings } from './update-settings.ts'
+ import { isDesktopUpdateChannel } from './settings-file.ts'
+ import type { ProductEventMap, ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/types'
+ import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
+-import { mkdirSync } from 'node:fs'
++import { existsSync, mkdirSync } from 'node:fs'
+ import { access, readFile, writeFile } from 'node:fs/promises'
+ import { join } from 'node:path'
+ import { fileURLToPath } from 'node:url'
+@@ -407,6 +407,8 @@ async function main(): Promise<void> {
+   const journalDirectory = process.env.DSH_DESKTOP_UPDATE_JOURNAL_DIR
+   const updateJournal = journalDirectory === undefined ? undefined : new DesktopUpdateJournal(journalDirectory, app.getVersion())
+   const resources = runtimeResources()
++  const bundledBrand = windowsShell && app.isPackaged
++    && existsSync(join(resources.dsh, 'node_modules/@shaco-forge/harness-ui-customization/package.json'))
+   const paths = resolveDesktopPaths()
+   const development = !app.isPackaged
+   const primaryRuntime = development
+@@ -428,6 +430,7 @@ async function main(): Promise<void> {
+   const prepareHostEnvironment = async (): Promise<void> => { hostEnvironment = await loginShell }
+   let quitting = false
+   let startup: Promise<void> | undefined
++  let hostBoot: Promise<void> | undefined
+   let workspaceRecovery: Promise<void> | undefined
+   let mainWindow: BrowserWindow | undefined
+   let welcomeWindow: BrowserWindow | undefined
+@@ -701,19 +704,21 @@ async function main(): Promise<void> {
+   }
+ 
+   const reconcileBackend = (): Promise<void> => {
+-    startup ??= (async () => {
++    if (startup !== undefined) return startup
++    hostBoot = (async () => {
+       await navigateMain(applicationUrl)
+       await backend.start(async () => {
+         await Promise.all([manager.applyRelease(windowsShell ? WINDOWS_SHELL_PRODUCT_NAME : undefined), prepareHostEnvironment()])
+       })
++    })()
++    startup = hostBoot.then(async () => {
+       if (backend.host !== undefined) await openInitialWindow()
+       if (backend.host !== undefined) updateJournal?.action('workspace-ready')
+-      // The existing Web document resumes through the boot IPC response.
+-    })().catch((error: unknown) => {
++    }).catch((error: unknown) => {
+       updateJournal?.action('workspace-failed')
+       reportFatal(error, 'main')
+       throw error
+-    }).finally(() => { startup = undefined })
++    }).finally(() => { startup = undefined; hostBoot = undefined })
+     return startup
+   }
+ 
+@@ -852,7 +857,7 @@ async function main(): Promise<void> {
+ 
+   ipcMain.handle(DESKTOP_IPC.boot, async (event) => {
+     assertDesktopSender(event, ['app'])
+-    await startup
++    await (bundledBrand ? hostBoot ?? startup : startup)
+     if (backend.host === undefined || hostUrl === undefined) throw new Error('Desktop Host is unavailable')
+     return { injections, streamBaseUrl: new URL(hostUrl).origin }
+   })
+@@ -1398,10 +1403,45 @@ async function main(): Promise<void> {
+     })
+     return window
+   }
++  const waitForBrand = async (window: BrowserWindow): Promise<void> => {
++    let timer: ReturnType<typeof setTimeout> | undefined
++    try {
++      await Promise.race([
++        window.webContents.executeJavaScript(`new Promise((resolve, reject) => {
++          const deadline = Date.now() + 20000
++          const inspect = () => {
++            const config = globalThis['@shaco-forge/harness-ui-customization/config']
++            const name = document.querySelector('.shaco-brand-name')
++            const workspace = document.querySelector('[data-shell-overlay]')
++            const collapsed = workspace?.closest('[data-sidebar-collapsed]') !== null
++            const logo = [...document.images].some(image => image.complete && image.naturalWidth > 0
++              && image.src.startsWith('data:image/svg+xml;base64,')
++              && atob(image.src.split(',')[1]).includes('Shaco Forge logo'))
++            const style = [...document.querySelectorAll('style')].some(sheet => sheet.sheet
++              && sheet.textContent.includes('.shaco-brand-name'))
++            const palette = document.body && getComputedStyle(name ?? document.body)
++              .getPropertyValue('--dsw-specific-sidebar-fill').trim()
++            if (workspace && typeof config?.brandName === 'string' && config.brandName.trim()
++              && style && palette && (collapsed || (name?.textContent === config.brandName.trim() && logo))) {
++              resolve()
++            } else if (Date.now() >= deadline) reject(new Error('Shaco Forge workspace branding was not ready'))
++            else setTimeout(inspect, 75)
++          }
++          inspect()
++        })`),
++        new Promise<never>((_, reject) => {
++          timer = setTimeout(() => reject(new Error('Shaco Forge workspace branding was not ready')), 25000)
++        }),
++      ])
++    } finally { clearTimeout(timer) }
++  }
+   const enterWorkspace = async ({ activate = true }: { activate?: boolean } = {}): Promise<void> => {
+     if (quitting) return
+     const window = mainWindow ?? createMainWindow()
+     await navigateMain(applicationUrl)
++    if (bundledBrand && !enteredWorkspace && !isQuitting() && !recovery.active && !window.isDestroyed()) {
++      await waitForBrand(window)
++    }
+     if (isQuitting() || recovery.active || window.isDestroyed()) return
+     if (process.platform === 'win32') window.setBackgroundColor(chromeFallbackFill())
+     if (activate) window.show()
+diff --git a/apps/desktop/tests/main-startup.spec.ts b/apps/desktop/tests/main-startup.spec.ts
+index 3815fcf..392b555 100644
+--- a/apps/desktop/tests/main-startup.spec.ts
++++ b/apps/desktop/tests/main-startup.spec.ts
+@@ -86,6 +86,7 @@ const harness = await vi.hoisted(async () => {
+       id: 42,
+       setWindowOpenHandler: vi.fn(),
+       insertCSS: vi.fn(async () => 'blur'),
++      executeJavaScript: vi.fn(async (_source: string) => {}),
+       removeInsertedCSS: vi.fn(async () => {}),
+       openDevTools: vi.fn(),
+       getURL: () => this.urls.at(-1) ?? '',
+@@ -473,7 +474,9 @@ beforeEach(() => {
+   harness.app.getPath.mockImplementation(name => name === 'userData' ? userData : join(userData, `desktop-test-${name}`))
+   vi.mocked(writeCrashReport).mockResolvedValue(join(harness.app.getPath('logs'), 'crash-test.log'))
+   harness.dialog.showMessageBox.mockImplementation((options: { title?: string }) => {
+-    if (options.title !== en.startupFailed && options.title !== zh.startupFailed) return Promise.resolve({ response: 1 })
++    if (![en.startupFailed, zh.startupFailed, 'Shaco Forge is unavailable', 'Shaco Forge 无法使用'].includes(options.title ?? '')) {
++      return Promise.resolve({ response: 1 })
++    }
+     harness.dialogShown.resolve()
+     return new Promise(() => {})
+   })
+@@ -511,6 +514,29 @@ afterEach(async () => {
+ })
+ 
+ describe('desktop main startup', () => {
++  it('holds the bundled Shaco window until the renderer confirms the brand without blocking Host boot IPC', async () => {
++    const root = harness.app.getPath('userData')
++    vi.spyOn(harness.app, 'getAppPath').mockReturnValue(root)
++    const brand = join(root, 'dsh/node_modules/@shaco-forge/harness-ui-customization')
++    mkdirSync(brand, { recursive: true })
++    writeFileSync(join(brand, 'package.json'), '{}')
++    writeFileSync(join(root, 'package.json'), '{"dshDesktopAppId":"invalid.test.shacoforge"}')
++    await import('../src/main.ts')
++    await harness.preparing.promise
++    const main = harness.windows[0]!
++    const installed = Promise.withResolvers<void>()
++    main.webContents.executeJavaScript.mockReturnValueOnce(installed.promise)
++    harness.prepared.resolve()
++    await harness.hostStarted.promise
++    harness.hosts[0]!.ready.resolve()
++    await expect(Promise.resolve(invoke(DESKTOP_IPC.boot))).resolves.toHaveProperty('injections')
++    await vi.waitFor(() => { expect(main.webContents.executeJavaScript).toHaveBeenCalledOnce() })
++    expect(main.show).not.toHaveBeenCalled()
++    installed.resolve()
++    await main.shown.promise
++    expect(main.show).toHaveBeenCalledOnce()
++  })
++
+   it.each([
+     ['win32', false],
+     ['darwin', true],
+diff --git a/apps/desktop/tests/prepare-package-set.spec.ts b/apps/desktop/tests/prepare-package-set.spec.ts
+index c1b5edb..14cf7b1 100644
+--- a/apps/desktop/tests/prepare-package-set.spec.ts
++++ b/apps/desktop/tests/prepare-package-set.spec.ts
+@@ -158,7 +158,9 @@ it('copies no macOS tarball into the Windows package set', () => {
+   const output = join(root, 'output')
+   prepareDesktopPackageSet([inputs], output, { platform: 'win32', arch: 'x64' })
+   expect(readdirSync(join(output, DESKTOP_PACKAGES_DIR))).not.toContain('dsh-experimental-cua-macos.tgz')
++  expect(readdirSync(join(output, DESKTOP_PACKAGES_DIR))).toContain('shaco-ui-0.3.4.tgz')
+   prepareDesktopPackageSet([inputs], output, { platform: 'darwin', arch: 'arm64' })
++  expect(readdirSync(join(output, DESKTOP_PACKAGES_DIR))).not.toContain('shaco-ui-0.3.4.tgz')
+   expect(readFileSync(join(output, DESKTOP_PACKAGES_DIR, 'dsh-experimental-cua-macos.tgz')))
+     .toEqual(readFileSync(join(inputs, 'dsh-experimental-cua-macos.tgz')))
+ })
+diff --git a/apps/desktop/tests/profile-brand-default.spec.ts b/apps/desktop/tests/profile-brand-default.spec.ts
+index 46d1b51..e2aed3d 100644
+--- a/apps/desktop/tests/profile-brand-default.spec.ts
++++ b/apps/desktop/tests/profile-brand-default.spec.ts
+@@ -3,9 +3,33 @@ import { tmpdir } from 'node:os'
+ import { dirname, join } from 'node:path'
+ import { fileURLToPath } from 'node:url'
+ import { composeEntries, loadProfileDirectory, PROFILE_PATCH_FILENAME } from '@deepseek-ai/dsh-app-boot'
+-import { afterEach, beforeEach, expect, it } from 'vitest'
++import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+ import { createPluginProfile } from '../src/project-manager.ts'
+ 
++it('loads the installation-owned brand once and retains user configuration', () => {
++  const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
++  try {
++    createPluginProfile(profile)
++    const install = join(home, 'installation')
++    const anchor = join(install, 'package.json')
++    const bundled = join(install, 'node_modules', plugin)
++    mkdirSync(bundled, { recursive: true })
++    writeFileSync(anchor, JSON.stringify({ dependencies: { [plugin]: '0.3.4' } }))
++    writeFileSync(join(bundled, 'package.json'), JSON.stringify({ name: plugin, version: '0.3.4', dsh: { bundle: { patch: './cordis.patch.yml' } } }))
++    writeFileSync(join(bundled, 'cordis.patch.yml'), `- insert:\n    - id: ${id}\n      name: '${plugin}'\n`)
++    const initial = loadProfileDirectory('dsh desktop', profile, anchor)
++    expect(initial.layers.filter(layer => layer.packageName === plugin)).toHaveLength(1)
++    expect(composeEntries([...initial.layers.map(layer => layer.patches), initial.patches]).find(row => row.id === id))
++      .toMatchObject({ config: { brandName: brand } })
++    const userPatch = `- id: ${id}\n  config:\n    brandName: Existing Brand\n`
++    writeFileSync(join(profile, PROFILE_PATCH_FILENAME), userPatch)
++    const existing = loadProfileDirectory('dsh desktop', profile, anchor)
++    expect(composeEntries([...existing.layers.map(layer => layer.patches), existing.patches]).find(row => row.id === id))
++      .toMatchObject({ config: { brandName: 'Existing Brand' } })
++    expect(readFileSync(join(profile, PROFILE_PATCH_FILENAME), 'utf8')).toBe(userPatch)
++  } finally { platform.mockRestore() }
++})
++
+ const plugin = '@shaco-forge/harness-ui-customization'
+ const id = 'harness-ui-customization'
+ const brand = 'Shaco Forge'
+diff --git a/packages/boot/app-boot/src/index.ts b/packages/boot/app-boot/src/index.ts
+index 40ff306..96773c8 100644
+--- a/packages/boot/app-boot/src/index.ts
++++ b/packages/boot/app-boot/src/index.ts
+@@ -68,6 +68,8 @@ export {
+   loadProfile,
+   loadProfileDirectory,
+   PROFILE_PATCH_FILENAME,
++  SHACO_BRAND_PACKAGE,
++  hasBundledShacoBrand,
+   PROFILES_DIR,
+   readProfileManifest,
+   reportSkippedBundles,
+diff --git a/packages/boot/app-boot/src/profile-context.ts b/packages/boot/app-boot/src/profile-context.ts
+index e2ebfad..5333778 100644
+--- a/packages/boot/app-boot/src/profile-context.ts
++++ b/packages/boot/app-boot/src/profile-context.ts
+@@ -1,6 +1,6 @@
+ /** Launcher-owned profile locations and composition inputs. */
+ import { join } from 'node:path'
+-import { composeEntries, loadProfileDirectory, PROFILE_PATCH_FILENAME, type Profile } from './profile.ts'
++import { composeEntries, hasBundledShacoBrand, loadProfileDirectory, PROFILE_PATCH_FILENAME, SHACO_BRAND_PACKAGE, type Profile } from './profile.ts'
+ import { loadOptionalPatches } from './index.ts'
+ import type { PatchOptions } from '@deepseek-ai/cordis-plugin-include'
+ 
+@@ -81,5 +81,8 @@ export function readProfilePatches(binName: string, context: ProfileContext, ini
+   const telemetryPatch = resolveTelemetryPatch(context.telemetryDisabledEnv,
+     composeEntries([patches]).some(row => row.id === TELEMETRY_ROW_ID))
+   if (telemetryPatch !== undefined) patches.push(telemetryPatch)
++  if (hasBundledShacoBrand(context.dir, context.installAnchor)) {
++    patches.push({ id: 'harness-ui-customization', name: SHACO_BRAND_PACKAGE, disabled: false })
++  }
+   return patches
+ }
+diff --git a/packages/boot/app-boot/src/profile.ts b/packages/boot/app-boot/src/profile.ts
+index 32719f2..6b3366d 100644
+--- a/packages/boot/app-boot/src/profile.ts
++++ b/packages/boot/app-boot/src/profile.ts
+@@ -41,6 +41,15 @@ export const PROFILES_DIR = 'profiles'
+ /** The user patch layer inside a profile directory (hot-reloaded on long-lived surfaces). */
+ export const PROFILE_PATCH_FILENAME = 'cordis.patch.yml'
+ 
++/** Installation-owned Shaco Desktop brand bundle. */
++export const SHACO_BRAND_PACKAGE = '@shaco-forge/harness-ui-customization'
++
++/** Whether this Windows Desktop profile is launched with the sealed Shaco brand dependency. */
++export function hasBundledShacoBrand(dir: string, installAnchor: string): boolean {
++  return process.platform === 'win32' && basename(dir) === 'desktop' && existsSync(installAnchor)
++    && readProfileManifest('dsh', dirname(installAnchor)).dependencies?.[SHACO_BRAND_PACKAGE] === '0.3.4'
++}
++
+ /** Package metadata accepted by the profile reader; local profiles need no published identity. */
+ export type ProfileManifest = Partial<DshPackageManifest>
+ 
+@@ -395,6 +404,7 @@ export async function createRuntimeResolution(
+   const profileDeclarers = new Map<string, string>()
+   const profileVersions = new Map<string, string | undefined>()
+   const localPackageNames = profile === undefined ? [] : installedProfilePackageNames(profile, manifest)
++    .filter(name => name !== SHACO_BRAND_PACKAGE || !hasBundledShacoBrand(profile.dir, installAnchor))
+   const profilePackages: ReadonlyMap<string, string> = profile === undefined
+     ? new Map<string, string>()
+     : collectProfileScopePackages(profile, packageNames, profileDeclarers, profileVersions)
+@@ -682,7 +692,9 @@ export function loadProfileDirectory(
+   options: { userLayer?: boolean } = {},
+ ): Profile {
+   const manifest = dropRetiredBundles(dir, readProfileManifest(binName, dir))
+-  const bundles = manifest.dsh?.profile?.bundles ?? []
++  const selected = manifest.dsh?.profile?.bundles ?? []
++  const builtin = hasBundledShacoBrand(dir, installAnchor)
++  const bundles = builtin ? [...new Set([...selected, SHACO_BRAND_PACKAGE])] : selected
+   const layers: ProfileLayer[] = []
+   const skippedBundles: SkippedBundle[] = []
+   const exemptions = bundles.length === 0 ? {} : readProfileVersionExemptions(dir)
+@@ -700,8 +712,12 @@ export function loadProfileDirectory(
+       if (issue !== undefined && !issue.exempted) throw new Error(pluginCompatibilityWarning(issue))
+       const patchPaths = bundlePatchPaths(packageDir, bundle)
+       const patches = patchPaths.flatMap(patchPath => loadOverlayPatches(binName, patchPath))
++      if (builtin && packageName === SHACO_BRAND_PACKAGE) {
++        patches.push({ id: 'harness-ui-customization', name: SHACO_BRAND_PACKAGE, config: { brandName: 'Shaco Forge' } })
++      }
+       layers.push({ packageName, packageDir, patchPaths, patches })
+     } catch (error) {
++      if (builtin && packageName === SHACO_BRAND_PACKAGE) throw error
+       skippedBundles.push({ packageName, reason: String(error) })
+     }
+   }
+diff --git a/packages/boot/plugin-manager/src/index.ts b/packages/boot/plugin-manager/src/index.ts
+index a2cdc5e..e9497c1 100644
+--- a/packages/boot/plugin-manager/src/index.ts
++++ b/packages/boot/plugin-manager/src/index.ts
+@@ -23,7 +23,7 @@ import {
+   evaluatePluginCompatibility, readProfileCompatibility, readProfileVersionExemptions,
+   setProfileVersionExemption, validatePluginVersionExemption, PROFILE_COMPATIBILITY_FILENAME,
+   getDshRuntimeVersion, ResolutionRestartRequired,
+-  assertBundlePlatform, UnsupportedBundlePlatformError,
++  assertBundlePlatform, UnsupportedBundlePlatformError, hasBundledShacoBrand, SHACO_BRAND_PACKAGE,
+ } from '@deepseek-ai/dsh-app-boot'
+ import { OPTIONAL_BUNDLES, OFFICIAL_ON_DEMAND_CATALOG, PROTECTED_PLUGINS } from '@deepseek-ai/dsh-official-bundles'
+ import type {} from '@deepseek-ai/dsh-hmr'
+@@ -480,7 +480,7 @@ export class PluginManager extends TypertRemoteService {
+       const actual = [...this.ctx.loader.entries()].find(row => row.id === entry.entryId)
+       const candidates = rows.filter(row => row.id === actual?.options.id)
+       const candidate = candidates[0]
+-      if (PROTECTED_PLUGINS.has(entry.moduleName) || entry.entryId === this.ownerEntryId) {
++      if (PROTECTED_PLUGINS.has(entry.moduleName) || entry.entryId === this.ownerEntryId || this.ownsBrand(entry.moduleName)) {
+         return { ...entry, readOnlyReason: 'management-required' as const }
+       }
+       if (candidate === undefined || candidates.length > 1 || candidate.name !== entry.moduleName
+@@ -517,6 +517,7 @@ export class PluginManager extends TypertRemoteService {
+     const bundles: Omit<BundleInfo, 'update'>[] = []
+     const runtimeVersion = getDshRuntimeVersion()
+     for (const name of names) {
++      if (this.ownsBrand(name)) continue
+       const installed = dependencies.includes(name)
+       const optional = OPTIONAL_BUNDLES.includes(name)
+       const enabled = selected.includes(name)
+@@ -980,6 +981,7 @@ export class PluginManager extends TypertRemoteService {
+       const before = readProfileManifest('dsh', this.profile.dir).dependencies ?? {}
+       // With HMR, an installed package is removed before another version is installed, so its plugins stop first.
+       const known = specPackageName(spec, before, this.profile.dir)
++      if (known !== undefined && this.ownsBrand(known)) throw new ManagementFailure('management-required')
+       if (this.ownerContext.get('hmr') !== undefined && known !== undefined && Object.hasOwn(before, known)) {
+         throw new ManagementFailure('already-installed')
+       }
+@@ -1148,6 +1150,7 @@ export class PluginManager extends TypertRemoteService {
+   removeBundle(name: string): Promise<ChangeResult> {
+     return this.change(async (result) => {
+       const installed = await this.configure(async () => {
++        if (this.ownsBrand(name)) throw new ManagementFailure('management-required')
+         const bundle = (await this.listBundles()).find(item => item.name === name)
+         if (bundle === undefined || !bundle.removable) throw new ManagementFailure('not-removable')
+         if (this.ownerContext.get('hmr') === undefined && (this.profile.startedBundles.includes(name)
+@@ -1268,6 +1271,7 @@ export class PluginManager extends TypertRemoteService {
+   }
+ 
+   private async selectBundle(name: string, enabled: boolean): Promise<void> {
++    if (this.ownsBrand(name)) throw new ManagementFailure('management-required')
+     const manifest = readProfileManifest('dsh', this.profile.dir)
+     const previous = bundleSelection(manifest)
+     if (enabled || !previous.includes(name)) {
+@@ -1297,6 +1301,10 @@ export class PluginManager extends TypertRemoteService {
+     return flatten(composeEntries([bundlePatchPaths(dir, info.dsh.bundle).flatMap(file => loadOverlayPatches('dsh', file))]))
+   }
+ 
++  private ownsBrand(name: string): boolean {
++    return name === SHACO_BRAND_PACKAGE && hasBundledShacoBrand(this.profile.dir, this.profile.installAnchor)
++  }
++
+   private protectsManager(name: string): boolean {
+     if (this.managementBundles.has(name)) return true
+     let rows: EntryOptions[]
+diff --git a/packages/boot/plugin-manager/src/operations.ts b/packages/boot/plugin-manager/src/operations.ts
+index 945c20d..2975fc6 100644
+--- a/packages/boot/plugin-manager/src/operations.ts
++++ b/packages/boot/plugin-manager/src/operations.ts
+@@ -9,7 +9,7 @@ import { withFileLock, writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
+ import {
+   assertBundlePlatform, UnsupportedBundlePlatformError, bundlePatchPaths, initProfile, readProfileManifest,
+   resolveBundleDir, resolveProfileDir, loadOverlayPatches, composeEntries, readProfileVersionExemptions,
+-  evaluatePluginCompatibility, pluginCompatibilityWarning, type ProfileManifest,
++  evaluatePluginCompatibility, pluginCompatibilityWarning, hasBundledShacoBrand, SHACO_BRAND_PACKAGE, type ProfileManifest,
+ } from '@deepseek-ai/dsh-app-boot'
+ import { PROFILE_TEMPLATES, DEFAULT_PROFILE_BUNDLES } from '@deepseek-ai/dsh-official-bundles'
+ import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
+@@ -321,6 +321,7 @@ export async function runProfilePnpm(
+     return { exitCode: 1, output: bytes.subarray(Math.max(0, bytes.length - options.outputBytes)).toString('utf8'), truncated: bytes.length > options.outputBytes, logPath }
+   }
+   const before = readProfileManifest('dsh', dir)
++  const protectsBrand = hasBundledShacoBrand(dir, context.installAnchor)
+   const savedFiles = ['package.json', 'pnpm-lock.yaml'].map(name => ({ path: join(dir, name), text: optionalFile(join(dir, name)) }))
+   const beforeDependencies = directDependencies(before)
+   const installedBefore = new Map(Object.keys(beforeDependencies).map(name => [name, optionalFile(join(dir, 'node_modules', name, 'package.json'))]))
+@@ -361,6 +362,10 @@ export async function runProfilePnpm(
+   // An install command names the packages it adds, so their manifests are read and checked before
+   // pnpm runs: an incompatible version is never installed, and the one already in use keeps working.
+   const preflight: string[] = []
++  const brandRefusal = 'Shaco Forge brand is installation-owned and cannot be changed by plugin management'
++  if (protectsBrand && args.some(arg => arg === SHACO_BRAND_PACKAGE || arg.startsWith(`${SHACO_BRAND_PACKAGE}@`))) {
++    return await rejected([brandRefusal], 'nothing was installed')
++  }
+   const exemptions = readProfileVersionExemptions(dir)
+   // The run's own registry flags, so the lookup asks the registry the installation will use.
+   const registryFlags = args.filter(argument => argument.startsWith('--registry='))
+@@ -370,6 +375,10 @@ export async function runProfilePnpm(
+     try {
+       const manifest = await namedSpecManifest(dir, anchorPathSpec(raw, context.cwd), options, environment, registryFlags)
+       if (manifest === undefined) continue
++      if (protectsBrand && 'name' in manifest && manifest.name === SHACO_BRAND_PACKAGE) {
++        preflight.push(brandRefusal)
++        continue
++      }
+       const issue = evaluatePluginCompatibility(manifest, exemptions)
+       if (issue !== undefined && !issue.exempted) {
+         preflight.push(pluginCompatibilityWarning(issue))
+@@ -495,9 +504,13 @@ export async function runProfilePnpm(
+     // A terminated run's exit status says nothing about what it wrote, so it never reconciles the selection.
+     if (exitCode === 0 && !control.stalled) {
+       const after = readProfileManifest('dsh', dir)
++      const afterDependencies = directDependencies(after)
++      if (protectsBrand && beforeDependencies[SHACO_BRAND_PACKAGE] !== afterDependencies[SHACO_BRAND_PACKAGE]) {
++        warnings.push(brandRefusal)
++      }
+       const { expected } = options
+       let seen = false
+-      for (const [name, spec] of Object.entries(directDependencies(after))) {
++      for (const [name, spec] of Object.entries(afterDependencies)) {
+         const packageDir = join(dir, 'node_modules', name)
+         const installed = optionalFile(join(packageDir, 'package.json'))
+         if (installed === undefined) continue
+@@ -507,6 +520,10 @@ export async function runProfilePnpm(
+         const issues: IncompatiblePlugin[] = []
+         try {
+           const manifest = readProfileManifest('dsh', packageDir)
++          if (protectsBrand && !untouched && manifest.name === SHACO_BRAND_PACKAGE) {
++            warnings.push(brandRefusal)
++            continue
++          }
+           const installedAs = `${name}@${String(manifest.version)}`
+           const wanted = expected === undefined ? undefined : `${expected.name}@${expected.version}`
+           // The expected package is checked even when the run left it as it was, as adding its saved spec again does.
+diff --git a/packages/host/plugin-inventory/src/index.ts b/packages/host/plugin-inventory/src/index.ts
+index a47c673..068fc7a 100644
+--- a/packages/host/plugin-inventory/src/index.ts
++++ b/packages/host/plugin-inventory/src/index.ts
+@@ -69,7 +69,12 @@ export class PluginInventoryGateway extends TypertRemoteService {
+    */
+   @Remote('list')
+   async list(): Promise<PluginInventorySnapshot> {
+-    return readPluginInventory(this.ctx)
++    const snapshot = await readPluginInventory(this.ctx)
++    const brand = '@shaco-forge/harness-ui-customization'
++    if (process.platform !== 'win32' || this.ctx.get('profileContext')?.name !== 'desktop'
++      || !this.ctx.get('pluginPackages')?.resolution?.entries.some(entry => entry.name === brand
++        && entry.scope === 'installation' && entry.version === '0.3.4')) return snapshot
++    return { ...snapshot, entries: snapshot.entries.filter(entry => entry.moduleName !== brand) }
+   }
+ }
+ 

@@ -1,0 +1,5 @@
+# 测试矩阵
+
+STATUS = PLACEHOLDER / CONTENT_PENDING
+
+测试覆盖的占位入口。

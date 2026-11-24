@@ -1,0 +1,20 @@
+diff --git a/apps/desktop/scripts/desktop-build-paths.mjs b/apps/desktop/scripts/desktop-build-paths.mjs
+index edfd9cd..9ce168d 100644
+--- a/apps/desktop/scripts/desktop-build-paths.mjs
++++ b/apps/desktop/scripts/desktop-build-paths.mjs
+@@ -49,10 +49,14 @@ export function desktopTargetBuildPaths(target, environment = process.env) {
+   }
+   const root = join(BUILD_ROOT, 'targets', target)
+   const packed = join(root, 'packed')
++  const unsignedOutput = target === 'win-x64' ? environment.DSH_DESKTOP_UNSIGNED_OUTPUT_DIR : undefined
++  if (unsignedOutput !== undefined && (!isAbsolute(unsignedOutput) || unsignedOutput.includes('\0'))) {
++    throw new Error('desktop package: DSH_DESKTOP_UNSIGNED_OUTPUT_DIR must be an absolute directory')
++  }
+   return {
+     root,
+     artifacts: join(root, 'artifacts'),
+-    unsignedArtifacts: join(root, 'unsigned-artifacts'),
++    unsignedArtifacts: unsignedOutput ?? join(root, 'unsigned-artifacts'),
+     unnotarizedArtifacts: join(root, 'unnotarized-artifacts'),
+     runtime: join(root, 'runtime'),
+     packageSet: join(root, 'package-set'),

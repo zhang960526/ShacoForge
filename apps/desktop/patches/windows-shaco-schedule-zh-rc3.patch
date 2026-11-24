@@ -1,0 +1,201 @@
+diff --git a/packages/client/ui-schedule/locale/zh.json b/packages/client/ui-schedule/locale/zh.json
+--- a/packages/client/ui-schedule/locale/zh.json
++++ b/packages/client/ui-schedule/locale/zh.json
+@@ -1,6 +1,6 @@
+ {
+   "meta": {
+     "title": "任务界面",
+-    "description": "侧栏的自动化任务页面，以及会话里的任务卡片和提醒标记。"
++    "description": "侧栏的定时任务页面，以及会话里的任务卡片和提醒标记。"
+   }
+ }
+diff --git a/packages/client/ui-schedule/src/client/locales.ts b/packages/client/ui-schedule/src/client/locales.ts
+--- a/packages/client/ui-schedule/src/client/locales.ts
++++ b/packages/client/ui-schedule/src/client/locales.ts
+@@ -9,22 +9,22 @@
+ 
+ /** Simplified Chinese dictionary (the key-set source of truth). */
+ export const zh = {
+-  'trigger.label': '自动化任务',
+-  'list.loading': '正在加载自动化任务…',
+-  'list.error': '无法加载自动化任务。',
++  'trigger.label': '定时任务',
++  'list.loading': '正在加载定时任务…',
++  'list.error': '无法加载定时任务。',
+   'list.retry': '重试',
+   'delete.action': '删除',
+   'delete.pending': '正在删除…',
+-  'delete.label': '删除自动化任务：{title}',
+-  'list.open': '打开自动化任务详情：{title}',
+-  'trigger.one': '{count} 个自动化任务',
+-  'trigger.other': '{count} 个自动化任务',
+-  'list.aria': '已开启的自动化任务',
++  'delete.label': '删除定时任务：{title}',
++  'list.open': '打开定时任务详情：{title}',
++  'trigger.one': '{count} 个定时任务',
++  'trigger.other': '{count} 个定时任务',
++  'list.aria': '已开启的定时任务',
+   'list.nextRun': '下次运行',
+   'frequency.once': '单次',
+   'frequency.every': '{value}{unit}一次',
+   ...frequencyZh,
+-  'mark.aria': '{count} 个自动化任务',
++  'mark.aria': '{count} 个定时任务',
+   'hover.more': '另有 {count} 个任务',
+ } as const
+ 
+diff --git a/packages/client/ui-schedule/src/client/task-manager-locales.ts b/packages/client/ui-schedule/src/client/task-manager-locales.ts
+--- a/packages/client/ui-schedule/src/client/task-manager-locales.ts
++++ b/packages/client/ui-schedule/src/client/task-manager-locales.ts
+@@ -172,7 +172,7 @@
+   'host.create': '创建',
+   'host.createMethod': '选择创建方式',
+   'host.chatCreate': '在会话中创建',
+-  'host.createPrompt': '请根据需求创建一个自动化任务。',
++  'host.createPrompt': '请根据需求创建一个定时任务。',
+   'host.manualCreate': '手动创建',
+   'host.closeCreate': '关闭创建页',
+   'host.creating': '创建中…',
+@@ -212,29 +212,29 @@
+   'host.frequency.monthly': '每月',
+   'host.frequency.advanced': '自定义',
+ 
+-  'panel': '自动化任务',
+-  'title': '自动化任务',
++  'panel': '定时任务',
++  'title': '定时任务',
+   'new.action': '新建',
+   'list.label': '任务列表',
+   'list.nextPrefix': '下次计划时间：',
+   'list.loading': '正在加载任务…',
+   'list.error': '无法加载任务',
+   'list.retry': '重试',
+-  'list.empty': '还没有自动化任务，在会话中创建的任务会显示在这里',
+-  'list.emptyActive': '没有已开启的自动化任务',
+-  'list.emptyPaused': '没有已暂停的自动化任务',
+-  'list.emptyInactive': '没有已结束的自动化任务',
+-  'list.noMatches': '没有匹配的自动化任务',
++  'list.empty': '还没有定时任务，在会话中创建的任务会显示在这里',
++  'list.emptyActive': '没有已开启的定时任务',
++  'list.emptyPaused': '没有已暂停的定时任务',
++  'list.emptyInactive': '没有已结束的定时任务',
++  'list.noMatches': '没有匹配的定时任务',
+   'search.label': '搜索任务',
+-  'search.placeholder': '搜索自动化任务',
++  'search.placeholder': '搜索定时任务',
+   'search.clear': '清空搜索',
+-  'empty.action': '新建自动化任务',
++  'empty.action': '新建定时任务',
+   'statusFilter.label': '任务状态',
+   'statusFilter.all': '全部',
+   'status.active': '已开启',
+   'detail.label': '任务详情',
+   'detail.close': '关闭详情',
+-  'detail.more': '自动化任务操作',
++  'detail.more': '定时任务操作',
+   'detail.nextRun': '下次运行',
+   'detail.tabs': '任务详情视图',
+   'detail.rule': '规则',
+@@ -253,9 +253,9 @@
+   'delivery.retention': '保留规则',
+   'delivery.retentionBounds': '每个任务最多保留近 {days} 天内的 {records} 条运行记录。',
+   'delivery.retentionExplanation': '产生新记录时，超出范围的旧记录会自动清理。清理记录不影响任务继续运行。',
+-  'detail.name': '自动化任务名称',
++  'detail.name': '定时任务名称',
+   'detail.namePlaceholder': '例如：每日阅读摘要',
+-  'detail.instruction': '自动化任务内容',
++  'detail.instruction': '定时任务内容',
+   'detail.instructionPlaceholder': '说明任务内容和预期结果\n例如：汇总阅读清单中的新文章，并附原文链接',
+   'detail.session': '关联会话',
+   'detail.openSession': '关联会话：打开关联会话',
+diff --git a/packages/client/ui-chat/src/client/locale.ts b/packages/client/ui-chat/src/client/locale.ts
+--- a/packages/client/ui-chat/src/client/locale.ts
++++ b/packages/client/ui-chat/src/client/locale.ts
+@@ -64,7 +64,7 @@
+   'message.trigger.subagent.unknown': '子智能体异常结束',
+   'message.trigger.github': '收到 GitHub 事件',
+   'message.trigger.webhook': '收到外部事件',
+-  'message.trigger.schedule': '自动化任务',
++  'message.trigger.schedule': '定时任务',
+   'message.trigger.job': '后台任务状态更新',
+   'message.trigger.plugin': '插件状态更新',
+   'message.trigger.explanation': '这条通知触发了本轮回复。',
+diff --git a/packages/client/ui-conversation/src/client/locales.ts b/packages/client/ui-conversation/src/client/locales.ts
+--- a/packages/client/ui-conversation/src/client/locales.ts
++++ b/packages/client/ui-conversation/src/client/locales.ts
+@@ -95,12 +95,12 @@
+   'tool.title.getGoal': '查看目标',
+   'tool.title.updateGoal': '更新目标',
+   'tool.preparing.content': '{kilobytes}KB',
+-  'tool.title.createSchedule': '创建自动化任务',
+-  'tool.title.listSchedules': '查看自动化任务',
+-  'tool.title.viewSchedule': '查看自动化任务详情',
+-  'tool.title.editSchedule': '编辑自动化任务',
+-  'tool.title.deleteSchedule': '删除自动化任务',
+-  'tool.title.updateSchedule': '修改自动化任务',
++  'tool.title.createSchedule': '创建定时任务',
++  'tool.title.listSchedules': '查看定时任务',
++  'tool.title.viewSchedule': '查看定时任务详情',
++  'tool.title.editSchedule': '编辑定时任务',
++  'tool.title.deleteSchedule': '删除定时任务',
++  'tool.title.updateSchedule': '修改定时任务',
+   'detail.state': '状态',
+   'detail.todo.completed': '已完成',
+   'detail.todo.in_progress': '进行中',
+@@ -139,9 +139,9 @@
+   'detail.schedule.active': '已开启',
+   'detail.schedule.paused': '已暂停',
+   'detail.schedule.ended': '已结束',
+-  'detail.schedule.empty': '没有自动化任务',
++  'detail.schedule.empty': '没有定时任务',
+   'detail.schedule.deleted': '已删除',
+-  'detail.schedule.count': '{count} 个自动化任务',
++  'detail.schedule.count': '{count} 个定时任务',
+   'detail.schedule.daily': '每天 {time}（{zone}）',
+   'detail.schedule.weekly': '每周 {days} {time}（{zone}）',
+   'detail.schedule.cron': 'Cron {expression}（{zone}）',
+diff --git a/packages/client/ui-chat/tests/turn-trigger.client.spec.tsx b/packages/client/ui-chat/tests/turn-trigger.client.spec.tsx
+--- a/packages/client/ui-chat/tests/turn-trigger.client.spec.tsx
++++ b/packages/client/ui-chat/tests/turn-trigger.client.spec.tsx
+@@ -76,7 +76,7 @@
+ 
+   it.each([
+     { locale: en, title: 'Automation task' },
+-    { locale: zh, title: '自动化任务' },
++    { locale: zh, title: '定时任务' },
+   ])('uses the automation task label $title and shared clock', ({ locale, title }) => {
+     const node = trigger({ kind: 'schedule' })
+     const view = render(<TurnTriggerNodeView node={node} t={makeTranslate(locale)} />)
+diff --git a/packages/client/ui-schedule/tests/browser-plugin.client.spec.ts b/packages/client/ui-schedule/tests/browser-plugin.client.spec.ts
+--- a/packages/client/ui-schedule/tests/browser-plugin.client.spec.ts
++++ b/packages/client/ui-schedule/tests/browser-plugin.client.spec.ts
+@@ -523,7 +523,7 @@
+     ctx.locale.setLocale('en')
+     expect(resolveSlotLabel(panel.options.label)).toBe('Automation tasks')
+     ctx.locale.setLocale('zh')
+-    expect(resolveSlotLabel(panel.options.label)).toBe('自动化任务')
++    expect(resolveSlotLabel(panel.options.label)).toBe('定时任务')
+     const face = injectedFace(entry, undefined as never) as TaskManagerInjected
+     const dispose = face.hooks.catalog.subscribe(vi.fn())
+     try {
+diff --git a/packages/client/ui-schedule/tests/task-manager-page.client.spec.tsx b/packages/client/ui-schedule/tests/task-manager-page.client.spec.tsx
+--- a/packages/client/ui-schedule/tests/task-manager-page.client.spec.tsx
++++ b/packages/client/ui-schedule/tests/task-manager-page.client.spec.tsx
+@@ -1666,7 +1666,7 @@
+ 
+   it('renders Chinese labels and local time without translating stored user data', () => {
+     mount({}, zh)
+-    expect(screen.getByRole('heading', { level: 1, name: '自动化任务' })).toBeDefined()
++    expect(screen.getByRole('heading', { level: 1, name: '定时任务' })).toBeDefined()
+     expect(screen.getByRole('searchbox', { name: '搜索任务' })).toBeDefined()
+     const statuses = screen.getByRole('group', { name: '任务状态' })
+     expect(within(statuses).getAllByRole('button')[0]?.textContent).toBe('已开启')
+@@ -1696,7 +1696,7 @@
+     h.view.rerender(<TaskManagerPage {...h.props} t={makeTranslate(zh)} />)
+     expect(time?.textContent).toBe(absoluteNextRun(at.scheduledAt, zh))
+     expect(relativeText(row)).toBe(relativeNextRun(at.scheduledAt, zh))
+-    expect(screen.getByRole('heading', { level: 1, name: '自动化任务' })).toBeDefined()
++    expect(screen.getByRole('heading', { level: 1, name: '定时任务' })).toBeDefined()
+   })
+ 
+   it('states the next run in the device zone even when the rule stores another one', () => {

@@ -1,0 +1,46 @@
+{
+  "name": "@shaco-forge/shaco-automation",
+  "version": "0.5.8",
+  "description": "Shaco 自动化任务",
+  "private": true,
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "lib"
+  ],
+  "engines": {
+    "dsh": "0.2.2-rc.3",
+    "node": ">=24.9.0"
+  },
+  "packageManager": "pnpm@11.28.5",
+  "scripts": {
+    "build": "tsdown --config-loader native --config tsdown.config.ts"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-approval",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-api-session-controller"
+      ]
+    }
+  },
+  "devDependencies": {
+    "tsdown": "0.22.2"
+  }
+}

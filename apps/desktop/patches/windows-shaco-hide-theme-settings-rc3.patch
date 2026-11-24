@@ -1,0 +1,49 @@
+diff --git a/packages/client/ui-settings-general/src/client/index.ts b/packages/client/ui-settings-general/src/client/index.ts
+index 59a9238..78870f5 100644
+--- a/packages/client/ui-settings-general/src/client/index.ts
++++ b/packages/client/ui-settings-general/src/client/index.ts
+@@ -72,6 +72,7 @@ const NS = 'settings'
+ const hiddenGeneralItems = new Set([
+   'transcript-view', 'developer-tools', 'shortcuts', 'link-opening', 'composer-enter',
+   'performance-usage', 'session-log-deepseek', 'desktop-update-channel', 'current-version',
++  'appearance', 'shaco-builtin-pixel-theme', 'shaco-v2-light-pixel',
+ ])
+ const hiddenSections = new Set(['plugins', 'agent-presets'])
+ 
+@@ -277,10 +278,7 @@ export function apply(ctx: ClientContext): void {
+   const generalItemsVersion = () => slots.getVersion(generalItems)
+   const useVisibleItemIds = () => {
+     useSyncExternalStore(subscribeGeneralItems, generalItemsVersion, generalItemsVersion)
+-    const items = slots.entriesOfSlot(generalItems)
+-    const hasPixelCard = items.some(entry => entry.options.id === 'shaco-builtin-pixel-theme')
+-    return items
+-      .filter(entry => !hasPixelCard || entry.options.id !== 'appearance')
++    return slots.entriesOfSlot(generalItems)
+       .filter(entry => entry.options.id !== undefined && !hiddenGeneralItems.has(entry.options.id))
+       .sort((a, b) => (a.options.order ?? 0) - (b.options.order ?? 0))
+       .map(entry => entry.options.id!)
+diff --git a/packages/client/ui-settings-general/tests/shell.client.spec.ts b/packages/client/ui-settings-general/tests/shell.client.spec.ts
+index 37da0dc..792da86 100644
+--- a/packages/client/ui-settings-general/tests/shell.client.spec.ts
++++ b/packages/client/ui-settings-general/tests/shell.client.spec.ts
+@@ -124,16 +124,17 @@ describe('ui-settings-general shell', () => {
+     onTestFinished(() => { vi.unstubAllGlobals(); delete document.documentElement.dataset.platform })
+     const c = await start()
+     expect(injectedOf(c).hooks.sections.getSnapshot().map(row => row.id)).toEqual(['general', 'models'])
+-    for (const id of ['session-log-deepseek', 'desktop-update-channel', 'shaco-v2-light-pixel']) {
++    for (const id of ['session-log-deepseek', 'desktop-update-channel', 'shaco-v2-light-pixel', 'shaco-builtin-pixel-theme', 'other-item']) {
+       c.ctx.slots.register({ name: 'settings.general.item', id, priority: -1 } as never, () => null)
+     }
+     const entry = c.ctx.slots.entries('settings.section').find(row => row.options.id === 'general')!
+     const { useVisibleItemIds } = (entry.inject as () => { useVisibleItemIds: () => readonly string[] })()
+     const { result, unmount } = renderHook(useVisibleItemIds)
+     try {
+-      expect(result.current).toEqual(expect.arrayContaining(['appearance', 'shaco-v2-light-pixel']))
++      expect(result.current).toContain('other-item')
+       for (const id of ['transcript-view', 'developer-tools', 'shortcuts', 'link-opening', 'composer-enter',
+-        'performance-usage', 'session-log-deepseek', 'desktop-update-channel', 'current-version']) {
++        'performance-usage', 'session-log-deepseek', 'desktop-update-channel', 'current-version',
++        'appearance', 'shaco-builtin-pixel-theme', 'shaco-v2-light-pixel']) {
+         expect(result.current).not.toContain(id)
+       }
+     } finally { unmount() }

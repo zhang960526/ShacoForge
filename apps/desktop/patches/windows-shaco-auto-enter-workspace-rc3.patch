@@ -1,0 +1,98 @@
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index cdb895a..0b9d40b 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -1492,7 +1492,7 @@ async function main(): Promise<void> {
+     writeDesktopLocaleCache(app.getPath('userData'), locale.id)
+     windowsLanguage = locale.id
+     refreshApplicationMenu()
+-    if (!enteredWorkspace && needsWelcome({ loggedIn: state.loggedIn, hasApiKey: state.hasApiKey })) {
++    if (!windowsShell && !enteredWorkspace && needsWelcome({ loggedIn: state.loggedIn, hasApiKey: state.hasApiKey })) {
+       // A later login must retain its own activation policy instead of replaying startup focus.
+       raiseAfterUpdate = false
+       await showWelcome()
+diff --git a/apps/desktop/tests/main-startup.spec.ts b/apps/desktop/tests/main-startup.spec.ts
+index 17e16ce..3815fcf 100644
+--- a/apps/desktop/tests/main-startup.spec.ts
++++ b/apps/desktop/tests/main-startup.spec.ts
+@@ -15,6 +15,7 @@ import { en, zh } from '../src/locale.ts'
+ import { DesktopUpdatePreparationError } from '../src/update-error.ts'
+ import { writeCrashReport } from '../src/crash-report.ts'
+ import { runOperationReportJob } from '../src/operation-report-job.ts'
++import { WELCOME_IPC } from '../src/welcome-api.ts'
+ 
+ type InvokeEvent = { sender?: unknown; senderFrame: { url: string } }
+ type InvokeHandler = (event: InvokeEvent, ...args: unknown[]) => unknown
+@@ -128,6 +129,7 @@ const harness = await vi.hoisted(async () => {
+       this.webContents.mainFrame.url = url
+       if (url === 'dsh-app://app/') navigated.resolve()
+     }
++    async loadFile(file: string) { this.urls.push(file) }
+     static getAllWindows() { return windows.filter(window => !window.destroyed) }
+     setMenu() {}
+     getContentBounds() { return { x: 0, y: 0, width: 900, height: 650 } }
+@@ -185,6 +187,9 @@ const harness = await vi.hoisted(async () => {
+     getAppPath: (): string => 'desktop-test-app',
+     setAppLogsPath: vi.fn(),
+     getPath: vi.fn<(name: string) => string>(),
++    setPath: vi.fn(),
++    setName: vi.fn(),
++    setAppUserModelId: vi.fn(),
+     setAboutPanelOptions: vi.fn<(options: Electron.AboutPanelOptionsOptions) => void>(),
+     requestSingleInstanceLock: () => true,
+     setAsDefaultProtocolClient: vi.fn(),
+@@ -344,7 +349,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
+   const original = await importOriginal<typeof import('node:fs/promises')>()
+   return { ...original, readFile: vi.fn((path: Parameters<typeof original.readFile>[0], encoding?: 'utf8') => {
+     if (path === join('desktop-test-app', 'package.json')) {
+-      return Promise.resolve(JSON.stringify({ dshDesktopAppId: 'com.deepseek.dsh', dshMandatoryUpdatePolicy: harness.embeddedPolicy }))
++      return Promise.resolve(JSON.stringify({ dshDesktopAppId: 'invalid.test.shacoforge', dshMandatoryUpdatePolicy: harness.embeddedPolicy }))
+     }
+     return encoding === undefined ? original.readFile(path) : original.readFile(path, encoding)
+   }) }
+@@ -483,6 +488,9 @@ beforeEach(() => {
+   vi.stubEnv('DSH_DESKTOP_DEV_PROJECT_DIR', undefined)
+   vi.stubEnv('DSH_DESKTOP_MANDATORY_UPDATE_CONFIG', undefined)
+   vi.stubEnv('DSH_DESKTOP_UPDATE_JOURNAL_DIR', undefined)
++  vi.stubEnv('DSH_HOME', undefined)
++  vi.stubEnv('DSH_AGENTS_HOME', undefined)
++  vi.stubEnv('DSH_DESKTOP_USER_DATA_DIR', undefined)
+   vi.stubEnv('DSH_CLIENT_VERSION', '1.2.3')
+   harness.analyticsEnabled = true
+ })
+@@ -503,6 +511,35 @@ afterEach(async () => {
+ })
+ 
+ describe('desktop main startup', () => {
++  it.each([
++    ['win32', false],
++    ['darwin', true],
++  ] as const)('opens the initial window for a signed-out profile without a key on %s', async (platform, welcome) => {
++    vi.stubGlobal('process', { ...process, platform })
++    await import('../src/main.ts')
++    await harness.preparing.promise
++    harness.prepared.resolve()
++    await harness.hostStarted.promise
++    const host = harness.hosts[0]!
++    const main = harness.windows[0]!
++    host.fetch.mockImplementation(async () => Response.json({
++      loggedIn: false, hasApiKey: false, localePreference: null, themePreference: 'system',
++    }))
++    expect(main.show).not.toHaveBeenCalled()
++    expect(harness.windows).toHaveLength(1)
++    host.ready.resolve()
++    if (welcome) {
++      await vi.waitFor(() => { expect(harness.windows[1]?.show).toHaveBeenCalledOnce() })
++      expect(harness.handlers.has(WELCOME_IPC.start)).toBe(true)
++      expect(main.show).not.toHaveBeenCalled()
++    } else {
++      await main.shown.promise
++      expect(harness.windows).toHaveLength(1)
++      expect(await invoke(DESKTOP_IPC.onboardingApiKey, 'app')).toBe(false)
++      expect(harness.openExternal).not.toHaveBeenCalled()
++    }
++  })
++
+   it.each([true, false])('selects the package manager before Host startup (packaged=%s)', async (packaged) => {
+     harness.app.isPackaged = packaged
+     await readyForUpdate()

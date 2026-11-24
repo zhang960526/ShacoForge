@@ -1,0 +1,5 @@
+# 当前交接点
+
+STATUS = PLACEHOLDER / CONTENT_PENDING
+
+接管信息的占位入口。

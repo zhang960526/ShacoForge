@@ -1,0 +1,5 @@
+# 评审索引
+
+STATUS = PLACEHOLDER / CONTENT_PENDING
+
+评审记录的占位索引。

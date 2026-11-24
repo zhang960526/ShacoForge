@@ -1,0 +1,669 @@
+@font-face {
+  font-family: 'Shaco Light Pixel Status';
+  src: url('./fusion-pixel-ascii.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+0020-007E;
+}
+
+/* Chinese UI glyphs from the same licensed Fusion Pixel family as the ASCII face. */
+@font-face {
+  font-family: 'Shaco Retro UI';
+  src: url('./retro-ui-labels.woff2') format('woff2');
+  font-display: swap;
+}
+
+body[data-shaco-light-pixel] [data-composer-card] :is([data-slot='conversation.input.permission'], [data-slot='conversation.input.model']) button :is([class$='_triggerLabel'], [class$='_triggerEffort']),
+body[data-shaco-light-pixel] [data-composer-placeholder],
+body[data-shaco-light-pixel] [data-slot='sidebar.session.action'] :is([class$='_newSessionLabel'], [class*='_newSessionLabel ']),
+body[data-shaco-light-pixel] [data-sidebar-scrollport] nav button[class$='_panelRow'],
+body[data-shaco-light-pixel] [data-conversation-tabs] [role='tab'] {
+  font-family: 'Shaco Retro UI', 'Shaco Light Pixel Status', var(--dsw-font-family);
+}
+
+/* Braun's RC3 token layer writes to body.style. Limit precedence to this opt-in palette. */
+body[data-shaco-light-pixel] {
+  --dsw-alias-bg-base: #F7F7F3 !important;
+  --dsw-specific-sidebar-fill: #ECEAE4 !important;
+  --dsw-alias-bg-layer-1: #FFFFFF !important;
+  --dsw-alias-label-primary: #292B29 !important;
+  --dsw-alias-label-secondary: #60625C !important;
+  --dsw-alias-label-tertiary: var(--dsw-alias-label-secondary) !important;
+  --dsw-alias-label-caption: var(--dsw-alias-label-secondary) !important;
+  --dsw-alias-border-l2: #D7D9D4 !important;
+  --dsw-alias-border-l3: var(--dsw-alias-border-l2) !important;
+  --dsw-alias-border-l1: var(--dsw-alias-border-l2);
+  --dsw-alias-border-l4: var(--dsw-alias-border-l2);
+  --dsw-alias-label-dimmed: var(--dsw-alias-label-secondary);
+  --dsw-alias-bg-layer-2: var(--dsw-alias-bg-layer-1);
+  --dsw-alias-bg-layer-3: var(--dsw-alias-bg-layer-1);
+  --dsw-alias-bg-mask-1: color-mix(in srgb, var(--dsw-alias-label-primary) 24%, transparent);
+
+  --dsw-specific-sidebar-nav-item-active: #E2DFD7;
+  --shaco-functional-surface: #F1EFE9;
+  --dsw-alias-interactive-bg-hover: var(--shaco-functional-surface);
+  --dsw-alias-interactive-bg-hover-solid: var(--dsw-alias-interactive-bg-hover);
+  --dsw-alias-interactive-bg-active: var(--dsw-specific-sidebar-nav-item-active);
+  --dsw-alias-brand-primary: #9D3827;
+  --dsw-alias-brand-primary-new-colorprimary-new-color: var(--dsw-alias-brand-primary);
+  --dsw-alias-state-business-primary: var(--dsw-alias-brand-primary);
+  --dsw-alias-state-business-tertiary: #F2E8E3;
+  --dsw-specific-sidebar-nav-item-active-accent: var(--dsw-alias-state-business-tertiary);
+  --dsw-alias-trajectory-accent: var(--dsw-alias-brand-primary);
+  --dsw-alias-link: #805548;
+  --dsw-alias-button-primary-fill: #343632;
+  --dsw-alias-button-primary-hover: var(--dsw-alias-label-primary);
+  --dsw-alias-button-info-fill: var(--dsw-alias-brand-primary);
+  --dsw-alias-button-info-hover: var(--dsw-alias-label-primary);
+
+  --dsw-alias-state-success-primary: #387A50;
+  --dsw-alias-state-success-secondary: var(--dsw-alias-state-success-primary);
+  --dsw-alias-state-success-tertiary: color-mix(in srgb, var(--dsw-alias-state-success-primary) 10%, white);
+  --dsw-alias-state-done-primary: var(--dsw-alias-state-success-primary);
+  --dsw-alias-state-warn-primary: #926018;
+  --dsw-alias-state-warn-secondary: var(--dsw-alias-state-warn-primary);
+  --dsw-alias-state-warn-label: var(--dsw-alias-state-warn-primary);
+  --dsw-alias-state-warn-tertiary: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 10%, white);
+  --dsw-alias-state-error-primary: #B5423B !important;
+  --dsw-alias-state-error-secondary: var(--dsw-alias-state-error-primary);
+  --dsw-alias-interactive-bg-hover-danger: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, white);
+  --dsw-alias-state-idle-primary: var(--dsw-alias-label-secondary);
+  --dsw-alias-label-deep-diving: var(--dsw-alias-brand-primary);
+  --dsw-alias-label-deep-diving-shimmer: var(--dsw-alias-state-business-tertiary);
+  --dsw-focus-ring-color: var(--dsw-alias-brand-primary);
+  --dsw-alias-bg-module-platform: var(--dsw-specific-sidebar-fill);
+  --dsw-specific-input-major: var(--dsw-alias-bg-layer-1);
+  --dsw-menu-surface-fill: var(--dsw-alias-bg-base);
+  --dsw-specific-menu: var(--dsw-menu-surface-fill);
+  --dsw-menu-backdrop-filter: none;
+  --dsw-alias-menu-group-header-fill: var(--dsw-menu-surface-fill);
+  --dsw-alias-menu-icon: var(--dsw-alias-label-primary);
+  --dsw-alias-tooltip-bg: var(--dsw-alias-label-primary);
+  --dsw-alias-tooltip-label: var(--dsw-alias-bg-layer-1);
+  --dsw-alias-toast-bg: var(--dsw-alias-bg-layer-1);
+  --dsw-alias-toast-label: var(--dsw-alias-label-primary);
+  --dsw-alias-toast-action: var(--dsw-alias-brand-primary);
+  --dsw-specific-bubble: #ECEAE4;
+  --shaco-pixel-outline: #77766F;
+  --dsw-alias-illustration-background: var(--dsw-specific-sidebar-fill);
+  --dsw-alias-illustration-backing: var(--dsw-alias-border-l2);
+  --dsw-alias-illustration-surface: var(--dsw-menu-surface-fill);
+  --dsw-alias-illustration-detail: var(--shaco-pixel-outline);
+  --dsw-alias-illustration-shadow: var(--dsw-specific-sidebar-nav-item-active);
+  --shaco-pixel-edge: url('./checker-edge.png');
+  --shaco-toolbar-glyphs: url('./toolbar-glyphs.svg');
+}
+
+.shaco-pixel-theme-toggle {
+  align-self: start;
+  padding: 6px 10px;
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-xs);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.shaco-factory-frame, .shaco-factory-frame > picture { display: contents; }
+
+body[data-shaco-light-pixel] [data-slot='conversation.hero.brand.mark'] img {
+  anchor-name: --shaco-factory-brand;
+}
+
+.shaco-factory-scene {
+  position: absolute;
+  bottom: anchor(--shaco-factory-brand top, 58%);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(84%, 720px);
+  height: auto;
+  max-height: 24%;
+  margin-bottom: 16px;
+  object-fit: contain;
+  object-position: center bottom;
+  image-rendering: pixelated;
+  z-index: -1;
+  pointer-events: none;
+}
+
+body[data-shaco-light-pixel] .shaco-factory-scene { filter: grayscale(1); }
+
+.shaco-pixel-theme-toggle[aria-pressed='true'] {
+  box-shadow: inset 3px 0 var(--dsw-alias-label-primary);
+}
+
+body[data-shaco-light-pixel] .shaco-pixel-brand-name {
+  color: var(--dsw-alias-label-primary);
+  font-family: 'Shaco Light Pixel Status', var(--dsw-font-family);
+  font-size: 24px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+body[data-shaco-light-pixel] [data-row-key^='workspace:'] > :is([class$='_folderActive'], [class*='_folderActive ']) {
+  color: var(--dsw-alias-label-primary);
+}
+
+html body[data-shaco-light-pixel] [data-message-bubble] {
+  background-color: var(--dsw-specific-bubble);
+  color: var(--dsw-alias-label-primary);
+  border: 2px solid var(--shaco-pixel-outline);
+  border-radius: 4px;
+  corner-shape: notch;
+  box-sizing: border-box;
+  padding: 8px 14px;
+}
+
+html body[data-shaco-light-pixel] header:has(> [data-conversation-header-leading]),
+html[data-windows-titlebar] body[data-shaco-light-pixel]:not([data-ds-dark-theme]) :is([class$='_frame'], [class*='_frame '])::before {
+  background: #F1EFE9;
+}
+
+html[data-windows-titlebar] body[data-shaco-light-pixel] [class$='_frame'] {
+  --dsh-windows-content-radius: 0px;
+}
+
+html[data-windows-titlebar] body[data-shaco-light-pixel] [class$='_frame']:has(> [class$='_sidebarCol'])::after {
+  content: '';
+  position: absolute;
+  top: var(--dsh-windows-titlebar-height);
+  inset-inline: 0;
+  height: 1px;
+  background: var(--shaco-pixel-outline);
+  z-index: 1;
+  pointer-events: none;
+}
+
+body[data-shaco-light-pixel] [class$='_frame']:not([data-sidebar-drawer]) > [class$='_sidebarCol'] {
+  border-inline-end: 1px solid var(--shaco-pixel-outline);
+}
+
+html body[data-shaco-light-pixel] header:has([data-conversation-tabs]) {
+  border-bottom: 1px solid var(--shaco-pixel-outline);
+}
+
+body[data-shaco-light-pixel] [data-sidebar-scrollport] :is([class$='_time'], [class$='_meta'], [class*='_time '], [class*='_meta ']) {
+  color: #60625C;
+}
+
+body[data-shaco-light-pixel] [data-message-bubble] {
+  --dsw-alias-label-caption: #60625C;
+}
+
+@media (hover: hover) {
+  body[data-shaco-light-pixel] [data-sidebar-scrollport] [data-row-key^='session:']:not([aria-selected='true']):hover,
+  body[data-shaco-light-pixel] [data-sidebar-scrollport] nav > div:has(button:hover):not(:has([aria-current='page'])) {
+    background-color: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+html body[data-shaco-light-pixel] [data-sidebar-scrollport] nav > div:has(button[aria-current='page']),
+html body[data-shaco-light-pixel] [data-sidebar-scrollport] [data-row-key^='session:'][aria-selected='true'] {
+  background-color: #E2DFD7;
+  box-shadow: inset 3px 0 #9D3827;
+  border-radius: 2px;
+  corner-shape: notch;
+}
+
+body[data-shaco-light-pixel] [data-conversation-tabs] [role='tab'] {
+  color: var(--dsw-alias-label-secondary);
+  background: transparent;
+}
+
+body[data-shaco-light-pixel] [data-conversation-tabs] [role='tab'][aria-selected='true'] {
+  color: #292B29;
+}
+
+@media (hover: hover) {
+  body[data-shaco-light-pixel] [data-conversation-tabs] [role='tab']:hover {
+    background: #F1EFE9;
+  }
+}
+
+
+body[data-shaco-light-pixel] [data-conversation-tabs] [role='tab'][aria-selected='true']::after {
+  background: #9D3827;
+  height: 3px;
+  border-radius: 0;
+}
+
+body[data-shaco-light-pixel] [data-slot='sidebar.session.action'] [class*='_newSessionLabel'] {
+  -webkit-text-stroke: 0.25px currentColor;
+}
+
+/* Paint in the left gutter, independent of the row's status and drag indicators. */
+html body[data-shaco-light-pixel] [data-sidebar-scrollport] [data-row-key^='session:'][aria-selected='true'] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 7' shape-rendering='crispEdges'%3E%3Cpath fill='%239D3827' d='M0 0h2v1h1v1h1v1h1v1H4v1H3v1H2v1H0z'/%3E%3C/svg%3E");
+  background-position: 4px center;
+  background-size: 5px 7px;
+  background-repeat: no-repeat;
+}
+
+html body[data-shaco-light-pixel] [data-composer-card] {
+  --dsw-specific-input-major: #FFFFFF;
+  --dsw-alias-label-on-color: #FFFFFF;
+  --dsw-alias-button-info-fill: #343632;
+  --dsw-alias-button-info-hover: #292B29;
+  border-radius: 4px;
+  corner-shape: notch;
+  box-shadow: none;
+}
+
+/* Paint inside the card, leaving the editor, hit areas and popup anchors in place. */
+html body[data-shaco-light-pixel] [data-composer-card]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 2px solid var(--shaco-pixel-outline);
+  border-radius: inherit;
+  corner-shape: inherit;
+}
+
+body[data-shaco-light-pixel] [data-composer-card]:focus-within::before {
+  border-color: var(--dsw-focus-ring-color);
+}
+
+/* Native notch geometry preserves both the button's box and its focus outline. */
+body[data-shaco-light-pixel] [data-composer-card] button[aria-busy]:is([class$='_primary'], [class*='_primary ']),
+body[data-shaco-light-pixel] [data-slot='sidebar.session.action'] button:is([class$='_newSession'], [class*='_newSession ']) {
+  border-radius: 4px;
+  corner-shape: notch;
+}
+
+body[data-shaco-light-pixel] [data-slot='sidebar.session.action'] button:is([class$='_newSession'], [class*='_newSession ']) {
+  border: 2px solid var(--shaco-pixel-outline);
+  font-weight: 600;
+}
+
+/* Six 8x8 cells, including both workspace folder states. Mask only the owned
+   artwork so the original hit areas, labels and currentColor keep working. */
+body[data-shaco-light-pixel] :is(
+  [data-slot='sidebar.session.action'] svg[data-icon^='dsw-icon-new-chat-outline-'],
+  [data-sidebar-scrollport] nav svg[data-icon='dsw-icon-plugin-pinwheel-outline-regular'],
+  [data-sidebar-scrollport] nav svg[data-icon='dsw-icon-clock-outline-regular'],
+  [data-row-key^='workspace:'] svg[data-icon='dsw-icon-folder-close-regular'],
+  [data-row-key^='workspace:'] svg[data-icon='dsw-icon-folder-open-regular'],
+  [data-composer-card] button[class$='_primary'][aria-busy]:not([data-sending]) > svg:not([data-icon]):has(> path:only-child)
+) {
+  background-color: currentColor;
+  mask: var(--shaco-toolbar-glyphs) var(--shaco-glyph-position, 0%) center / 600% 100% no-repeat;
+}
+
+body[data-shaco-light-pixel] nav svg[data-icon='dsw-icon-plugin-pinwheel-outline-regular'] { --shaco-glyph-position: 20%; }
+body[data-shaco-light-pixel] nav svg[data-icon='dsw-icon-clock-outline-regular'] { --shaco-glyph-position: 40%; }
+body[data-shaco-light-pixel] [data-row-key^='workspace:'] svg[data-icon='dsw-icon-folder-close-regular'] { --shaco-glyph-position: 60%; }
+body[data-shaco-light-pixel] [data-row-key^='workspace:'] svg[data-icon='dsw-icon-folder-open-regular'] { --shaco-glyph-position: 80%; }
+body[data-shaco-light-pixel] [data-composer-card] button[class$='_primary'] { --shaco-glyph-position: 100%; }
+
+/* The ASCII face covers the figures and units; Chinese status text uses the native font. */
+body[data-shaco-light-pixel] [data-composer-dock] [class$='_pill'] > [class$='_label'],
+body[data-shaco-light-pixel] [data-composer-dock] button[aria-haspopup='dialog']:has(> svg[viewBox='0 0 14 14']) > span {
+  font-family: 'Shaco Light Pixel Status', var(--dsw-font-family);
+}
+
+body[data-shaco-light-pixel] [data-phase='active'] [data-composer-dock] {
+  width: 100%;
+  border-top: 1px solid var(--shaco-pixel-outline);
+  margin-top: 8px;
+}
+
+/* Let the motif give up space before a tab or a live statistic has to wrap. */
+@media (min-width: 800px) {
+  body[data-shaco-light-pixel] :is([class$='_tabs']:has(> [data-conversation-tabs]), [data-phase='active'] [data-composer-dock])::after,
+  body[data-shaco-light-pixel] [data-phase='active'] [data-composer-dock]::before {
+    content: '';
+    flex: 0 1 52px;
+    min-width: 0;
+    height: 9px;
+    background: var(--shaco-pixel-edge) right bottom / contain no-repeat;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+
+  body[data-shaco-light-pixel] [class$='_tabs']:has(> [data-conversation-tabs])::after {
+    flex-basis: 72px;
+    align-self: end;
+    margin-inline-start: auto;
+  }
+
+  body[data-shaco-light-pixel] [data-phase='active'] [data-composer-dock]::before {
+    margin-inline-end: auto;
+    transform: scaleX(-1);
+  }
+
+  body[data-shaco-light-pixel] [data-phase='active'] [data-composer-dock]::after {
+    margin-inline-start: auto;
+  }
+}
+
+/* Settings keeps native controls and theme tokens, including in dark mode. */
+body[data-shaco-settings] [data-shortcut-modal='settings'] {
+  --settings-stroke: var(--dsw-alias-border-l3);
+  border: 1px solid var(--settings-stroke);
+  border-radius: 7px;
+  corner-shape: notch;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+
+  & > nav {
+    background: var(--dsw-specific-sidebar-fill);
+    padding: 12px 10px;
+  }
+
+  & nav button {
+    border-inline-start: 3px solid transparent;
+    border-radius: 0 4px 4px 0;
+    corner-shape: notch;
+  }
+
+  & nav button[aria-current='true'] {
+    border-inline-start-color: var(--settings-accent);
+    background: var(--dsw-specific-sidebar-nav-item-active);
+    font-weight: 600;
+  }
+
+  & [class$='_navTitle'] {
+    align-self: center;
+    padding-block: 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  & > [class$='_header'] {
+    align-items: center;
+    height: 64px;
+    padding-block: 12px;
+  }
+
+  & > [class$='_options'] {
+    padding: 0 clamp(16px, 3vw, 30px) 24px;
+  }
+
+  & :is([data-slot='settings.action'] button, button[aria-haspopup='menu'],
+        [class$='_secondaryButton'], [class$='_stepper'], [class$='_rowCard'], [class$='_setupCard']) {
+    border: 1px solid var(--settings-stroke);
+    border-radius: 4px;
+    corner-shape: notch;
+    background: var(--dsw-alias-bg-layer-1);
+  }
+
+  & [data-slot='settings.action'] button { padding: 6px 12px; }
+  & :is([class$='_rowCard'], [class$='_setupCard']) { padding: 14px 16px; }
+
+  & button[class$='_addButton'] {
+    width: 100%;
+    justify-content: center;
+    padding: 12px;
+    border: 1px dashed var(--settings-stroke);
+    border-radius: 5px;
+    corner-shape: notch;
+    background: transparent;
+  }
+
+  & [class$='_cubeRow'] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  & button:is([class$='_themeCube'], [class*='_themeCube ']) {
+    min-width: 0;
+    padding: 12px 4px;
+    min-height: 74px;
+    gap: 5px;
+    border: 1px solid var(--settings-stroke);
+    border-radius: 5px;
+    corner-shape: notch;
+    background: var(--dsw-alias-bg-layer-1);
+  }
+
+  & button:is([class$='_themeCube'], [class*='_themeCube '])[aria-pressed='true'] {
+    border-color: var(--settings-accent);
+    background: var(--dsw-specific-sidebar-nav-item-active);
+    box-shadow: inset 0 -2px var(--settings-accent);
+  }
+
+  & button:focus-visible { outline: 2px solid var(--settings-accent); outline-offset: -3px; }
+  & button:not(:disabled):hover { background-color: var(--dsw-alias-interactive-bg-hover); }
+}
+body[data-shaco-settings] { --settings-accent: #9d3827; }
+body[data-shaco-settings][data-ds-dark-theme] { --settings-accent: #e59c81; }
+
+
+.shaco-builtin-theme {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--dsw-alias-border-l3);
+}
+
+.shaco-builtin-theme h3 {
+  margin: 0 0 8px;
+  font: inherit;
+  color: var(--dsw-alias-label-primary);
+}
+
+.shaco-builtin-theme button {
+  width: 100%;
+  min-height: 74px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: 5px;
+  corner-shape: notch;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.shaco-builtin-theme button[aria-pressed='true'] {
+  background: var(--dsw-specific-sidebar-nav-item-active);
+  border-color: var(--settings-accent);
+  box-shadow: inset 0 -2px var(--settings-accent);
+}
+
+/* The two session catalogs share theme chrome even when portalled to body. */
+html body[data-shaco-light-pixel] {
+  & :is(button:has(> [data-subagent-count]), .shaco-catalog-button, [data-subagent-panel], .shaco-catalog) {
+    font-family: var(--dsw-font-family, system-ui), sans-serif;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--dsw-alias-label-primary);
+  }
+
+  & :is(button:has(> [data-subagent-count]), .shaco-catalog-button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    gap: 6px;
+    min-height: 28px;
+    padding: 3px 9px;
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    background: var(--dsw-alias-bg-base);
+    border: 1px solid var(--shaco-pixel-outline);
+    border-radius: 3px;
+    corner-shape: notch;
+  }
+  & button:has(> [data-subagent-count])::after,
+  & .shaco-catalog-row:enabled::after {
+    content: '';
+    display: block;
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg) translate(-1px, -1px);
+  }
+  & :is(button:has(> [data-subagent-count]), .shaco-catalog-button):is(:hover, [aria-expanded='true']) {
+    background: var(--dsw-alias-interactive-bg-hover);
+    border-color: var(--shaco-pixel-outline);
+  }
+  & :is(button:has(> [data-subagent-count]), .shaco-catalog-button)[aria-expanded='true'] {
+    background: var(--dsw-specific-sidebar-nav-item-active);
+  }
+
+  & :is([data-subagent-panel], .shaco-catalog) {
+    box-sizing: border-box;
+    padding: 4px;
+    background: var(--dsw-menu-surface-fill);
+    border: 1px solid var(--shaco-pixel-outline);
+    border-radius: 5px;
+    corner-shape: notch;
+    box-shadow: 0 3px 8px #292b291c;
+  }
+  & [data-subagent-panel] [role='treeitem'] { padding: 0 5px; }
+  & [data-subagent-panel] [class$='_clickarea'] {
+    align-items: center;
+    gap: 9px;
+    min-height: 48px;
+    margin: 0;
+    padding: 5px 6px;
+    border-radius: 2px;
+  }
+  & [data-subagent-panel] :is([class$='_label'], [class*='_label ']),
+  & .shaco-catalog-row > span:nth-child(2) {
+    color: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+  }
+  & [data-subagent-panel] :is([class$='_metrics'], [class$='_secondaryLabel']),
+  & .shaco-catalog-row :is(small, code) {
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    color: var(--dsw-alias-label-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .shaco-catalog-row {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) auto 12px;
+    gap: 2px 8px;
+    align-items: center;
+    min-height: 48px;
+    padding: 6px 10px;
+    font: inherit;
+    color: var(--dsw-alias-label-primary);
+    border-radius: 2px;
+  }
+  & .shaco-catalog-row + .shaco-catalog-row { border-top: 1px solid var(--dsw-alias-border-l2); }
+  & .shaco-catalog-row > :first-child { grid-area: 1 / 1 / span 2; justify-self: center; }
+  & .shaco-catalog-row > span:nth-child(2) { grid-area: 1 / 2 / 2 / 4; }
+  & .shaco-catalog-row small { grid-area: 2 / 2; margin-inline-start: 0; }
+  & .shaco-catalog-row code { grid-area: 2 / 3; }
+  & .shaco-catalog-row:enabled::after { grid-area: 1 / 4 / span 2; transform: rotate(-45deg); }
+  & .shaco-catalog-row .shaco-status-done { color: var(--dsw-alias-state-success-primary); }
+  /* The compact catalog shares this glyph between failure, blocked and unknown; its label carries the distinction. */
+  & .shaco-catalog-row [data-icon*='warning-outline'] { color: var(--dsw-alias-label-secondary); }
+  & .shaco-catalog-row:disabled { color: var(--dsw-alias-label-secondary); }
+  & .shaco-catalog-row:enabled:hover,
+  & [data-subagent-panel] [class$='_clickarea']:hover { background: #f1efe9; }
+  & :is(.shaco-catalog-button, .shaco-catalog-row, button:has(> [data-subagent-count])):focus-visible,
+  & [data-subagent-panel] [role='treeitem']:focus-visible > [class$='_clickarea'] {
+    outline: 2px solid var(--dsw-focus-ring-color);
+    outline-offset: -2px;
+  }
+}
+
+@container (max-width: 460px) {
+  html body[data-shaco-light-pixel] button:has(> [data-subagent-count]) { padding: 0; }
+  html body[data-shaco-light-pixel] button:has(> [data-subagent-count])::after { display: none; }
+}
+
+body[data-shaco-light-pixel] [data-composer-chip] > [class$='_invalid'] {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+/* Shared controls keep RC3's markup, event handlers and keyboard navigation. */
+html body[data-shaco-light-pixel] {
+  & :is(a[href]:not([role='button']), button[class*='_fileMention'], .shaco-origin-link):hover {
+    --dsw-alias-link: var(--dsw-alias-brand-primary);
+    color: var(--dsw-alias-link);
+    text-decoration: underline;
+  }
+  & :is([role='menuitem'][class*='_selected'], [role='menuitem'][aria-current='page'],
+        [role='menuitemradio'][aria-checked='true'], [role='listbox'] [role='option'][aria-selected='true'],
+        [data-option-row]:has([role='radio'][aria-checked='true'])) {
+    background: var(--dsw-specific-sidebar-nav-item-active);
+  }
+  & :is(button, a[href], select, textarea, input, summary, [role='tab']):focus-visible:not([data-dsh-automatic-focus]) {
+    outline: 2px solid var(--dsw-focus-ring-color);
+    outline-offset: -2px;
+  }
+  & button[class*='_outline']:not(:hover):not(:active) { background-color: var(--dsw-alias-bg-layer-1); }
+  & svg[data-state='ongoing'] { color: var(--dsw-alias-brand-primary); }
+
+  & :is([data-plugin-item], [data-plugin-package]) { background-color: var(--dsw-alias-bg-base); }
+  & :is([data-plugin-item], [data-plugin-package]):hover { background-color: var(--dsw-alias-interactive-bg-hover); }
+  & :is([data-plugin-item], [data-plugin-item-detail], [data-plugin-package]) [class*='_cardIcon'] > svg {
+    filter: grayscale(1);
+  }
+  & [data-plugin-group] [role='switch'][aria-checked='true'] {
+    background: var(--dsw-alias-state-success-primary);
+  }
+
+  /* Automation owns its task data. The UI bundle supplies paint for the existing status attributes. */
+  & :is(.shaco-plan-band, .shaco-plan-tab, .shaco-catalog, .shaco-notice-bell, .shaco-catalog-button) {
+    --plan-accent: var(--dsw-alias-brand-primary);
+    --plan-tint: var(--dsw-alias-interactive-bg-hover);
+  }
+  & .shaco-plan-tracker {
+    --metal: var(--shaco-functional-surface);
+    --rail: var(--dsw-specific-sidebar-fill);
+  }
+  & .shaco-pixel-meter { background-color: var(--dsw-alias-border-l2); }
+  & .shaco-plan-tab { background: var(--dsw-alias-bg-base); --detail-surface: var(--dsw-alias-bg-layer-1); }
+  & .shaco-plan-tab .shaco-criteria { --detail-surface: var(--shaco-functional-surface); }
+  & :is([data-approval-key], [data-question-key]) { --dsw-specific-input-major: var(--shaco-functional-surface); }
+  & [data-question-key] textarea { background-color: var(--dsw-alias-bg-layer-1); }
+  & .shaco-task-row[aria-expanded='true'] { background: var(--dsw-specific-sidebar-nav-item-active); }
+  & .shaco-criteria input { accent-color: var(--dsw-alias-state-success-primary); }
+  & :is(.shaco-plan-control, .shaco-plan-start, .shaco-step-actions button[type='submit']) {
+    background: var(--dsw-alias-button-primary-fill);
+    color: var(--dsw-alias-bg-layer-1);
+  }
+  & .shaco-origin-link { color: var(--dsw-alias-link); }
+  & :is(.shaco-status-done, .shaco-band-state[data-status='COMPLETED'], .shaco-band-state[data-status='FINISHED']) {
+    color: var(--dsw-alias-state-success-primary);
+  }
+  & :is(.shaco-band-state[data-status='FAILED'], .shaco-task[data-status='FAILED'] .shaco-step-icon,
+        .shaco-notice-row[data-kind='failed'] .shaco-notice-icon) { color: var(--dsw-alias-state-error-primary); }
+  & :is(.shaco-band-state[data-status='BLOCKED'], .shaco-task[data-status='BLOCKED'] .shaco-step-icon,
+        .shaco-notice-row:is([data-kind='blocked'],[data-kind='approval'],[data-kind='question']) .shaco-notice-icon,
+        .shaco-notice-sub em) { color: var(--dsw-alias-state-warn-primary); }
+  & .shaco-band-state:is([data-status='PAUSED'],[data-status='UNKNOWN'],[data-status='PENDING']),
+  & .shaco-task:is([data-status='PAUSED'],[data-status='UNKNOWN'],[data-status='PENDING']) .shaco-step-icon {
+    color: var(--dsw-alias-label-secondary);
+  }
+  & .shaco-band-state[data-status='RUNNING'] { color: var(--dsw-alias-brand-primary); }
+  & .shaco-notice-row[data-kind='completed'] .shaco-notice-icon { color: var(--dsw-alias-state-success-primary); }
+  & .shaco-plan-tab [role='alert'], & .shaco-plan-band [role='alert'] { color: var(--dsw-alias-state-error-primary); }
+  & :is(.shaco-unread-dot, .shaco-notice-count) { background: var(--dsw-alias-brand-primary); }
+  & :is(.shaco-notices[popover], .shaco-catalog[popover], [data-subagent-panel]) {
+    --tip-paper: var(--dsw-menu-surface-fill);
+    --tip-line: var(--shaco-pixel-outline);
+    background: var(--tip-paper);
+  }
+  & .shaco-notices .shaco-notice-row { color: var(--dsw-alias-label-primary); }
+  & :is(.shaco-notice-row, .shaco-notice-bell):hover { background: var(--dsw-alias-interactive-bg-hover); }
+  & .shaco-notice-filter :is(select, option), & .shaco-notice-filter select::picker(select) {
+    background: var(--dsw-menu-surface-fill);
+    color: var(--dsw-alias-label-primary);
+    border-color: var(--dsw-alias-border-l2);
+  }
+  & .shaco-notice-filter select { background-color: var(--dsw-alias-bg-layer-1); }
+  & .shaco-notice-filter :is(select, option):hover { background: var(--dsw-alias-interactive-bg-hover); }
+  & .shaco-notice-filter option:checked { background: var(--dsw-specific-sidebar-nav-item-active); }
+  & .shaco-notice-filter > svg, & .shaco-notice-filter option::checkmark { color: var(--dsw-alias-label-secondary); }
+}

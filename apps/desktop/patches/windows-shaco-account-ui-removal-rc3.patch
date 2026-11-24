@@ -1,0 +1,385 @@
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 8eec400..8904637 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -596,7 +596,7 @@ async function main(): Promise<void> {
+             focusPrimaryWindow()
+           }
+           if (state.status === 'credential-stored' && attempt?.phase === 'succeeded' && welcomeWindow !== undefined) void enterWorkspace({ activate: false }).catch(() => undefined)
+-          if (previousAccountStatus === 'credential-stored' && state.status === 'signed-out') {
++          if (!windowsShell && previousAccountStatus === 'credential-stored' && state.status === 'signed-out') {
+             void readWelcomeState().then(async (value) => {
+               if (needsWelcome(value) && !quitting) {
+                 enteredWorkspace = false
+@@ -610,6 +610,7 @@ async function main(): Promise<void> {
+         }, () => {
+           // The stream reconnects; a transport failure does not change account state.
+         }, () => {
++          if (windowsShell) return
+           void readWelcomeState().then(async (value) => {
+             if (!needsWelcome(value) || quitting) return
+             pendingWelcomeNotice = 'session-expired'
+@@ -1614,7 +1615,7 @@ async function main(): Promise<void> {
+       if (quitting || shellInstallerOwnsQuit) return
+       if (approved) { finishQuit(); return }
+       // A quit that started from closing the welcome window destroyed it; a cancelled quit needs it back.
+-      if (!enteredWorkspace && !recovery.active) void showWelcome().catch((error: unknown) => { reportFatal(error, 'main') })
++      if (!windowsShell && !enteredWorkspace && !recovery.active) void showWelcome().catch((error: unknown) => { reportFatal(error, 'main') })
+     }).catch((error: unknown) => { console.error(error); if (!quitting && !shellInstallerOwnsQuit) finishQuit() })
+   })
+ 
+diff --git a/apps/desktop/tests/main-startup.spec.ts b/apps/desktop/tests/main-startup.spec.ts
+index 392b555..5cac8c6 100644
+--- a/apps/desktop/tests/main-startup.spec.ts
++++ b/apps/desktop/tests/main-startup.spec.ts
+@@ -207,6 +207,7 @@ const harness = await vi.hoisted(async () => {
+     }),
+   })
+   let accountListener: ((state: AccountView) => void) | undefined
++  let accountExpiryListener: (() => void) | undefined
+   let analyticsEnabled = true
+   let analyticsEnabledListener: ((enabled: boolean) => void) | undefined
+   const analytics = vi.fn(async (_event: unknown) => {})
+@@ -237,14 +238,16 @@ const harness = await vi.hoisted(async () => {
+     get analyticsEnabled() { return analyticsEnabled },
+     set analyticsEnabled(value: boolean) { analyticsEnabled = value; analyticsEnabledListener?.(value) },
+     watchAccount: (
+-      listener: (state: AccountView) => void, _failed: () => void, _expired: () => void,
++      listener: (state: AccountView) => void, _failed: () => void, expired: () => void,
+       onAnalyticsEnabledChanged?: (enabled: boolean) => void,
+     ) => {
+       analyticsEnabledListener = onAnalyticsEnabledChanged
+       accountListener = listener
+-      return () => { accountListener = undefined; analyticsEnabledListener = undefined }
++      accountExpiryListener = expired
++      return () => { accountListener = undefined; accountExpiryListener = undefined; analyticsEnabledListener = undefined }
+     },
+     publishAccount(state: AccountView) { accountListener?.(state) },
++    expireAccount() { accountExpiryListener?.() },
+     ipcOn: vi.fn<(channel: string, listener: (event: { sender: unknown; senderFrame: unknown }, ...args: unknown[]) => void) => void>(),
+     get updateState() { return updateState },
+     set updateState(value: DesktopUpdateState) { updateState = value },
+@@ -276,6 +279,7 @@ const harness = await vi.hoisted(async () => {
+     set closeWindowsOnQuit(value: boolean) { closeWindowsOnQuit = value },
+     reset() {
+       accountListener = undefined
++      accountExpiryListener = undefined
+       windows.length = 0
+       views.length = 0; hosts.length = 0; handlers.clear(); app.removeAllListeners()
+       trays.length = 0
+@@ -3159,6 +3163,29 @@ describe('desktop main startup', () => {
+   })
+ })
+ 
++it.each(['sign-out', 'expiry'] as const)('keeps the Windows workspace after account %s with no API Key', async (event) => {
++  await import('../src/main.ts')
++  await harness.preparing.promise
++  harness.prepared.resolve()
++  await harness.hostStarted.promise
++  const host = harness.hosts[0]!
++  host.fetch.mockImplementation(async () => Response.json({ loggedIn: false, hasApiKey: false, localePreference: null, themePreference: 'system' }))
++  host.ready.resolve()
++  await Promise.resolve(invoke(DESKTOP_IPC.boot))
++  await vi.waitFor(() => { expect(harness.windows[0]!.show).toHaveBeenCalled() })
++  const workspace = harness.windows[0]!
++  workspace.hide.mockClear()
++  const reads = host.fetch.mock.calls.length
++  const links = { usageUrl: 'https://platform.deepseek.com/usage', topUpUrl: 'https://platform.deepseek.com/top_up' }
++  harness.publishAccount({ status: 'credential-stored', links, attempt: null })
++  if (event === 'expiry') harness.expireAccount()
++  else harness.publishAccount({ status: 'signed-out', links, attempt: null })
++  await vi.advanceTimersByTimeAsync(0)
++  expect(host.fetch).toHaveBeenCalledTimes(reads)
++  expect(harness.windows).toEqual([workspace])
++  expect(workspace.hide).not.toHaveBeenCalled()
++})
++
+ it.each(['failed', 'expired'] as const)('focuses DSH once when browser authorization becomes %s', async (phase) => {
+   await import('../src/main.ts')
+   await harness.preparing.promise
+diff --git a/packages/client/ui-settings-account/src/client/AccountMenu.tsx b/packages/client/ui-settings-account/src/client/AccountMenu.tsx
+index 58838a5..9006479 100644
+--- a/packages/client/ui-settings-account/src/client/AccountMenu.tsx
++++ b/packages/client/ui-settings-account/src/client/AccountMenu.tsx
+@@ -13,7 +13,7 @@ import type {} from './account-ui.ts'
+ import css from './AccountMenu.module.css'
+ 
+ /** Account launcher composed by the settings shell. */
+-export type AccountMenuProps = PropsRuntime<'settings.launcher'> & PropsRenderSlots<'settings.launcher.notifications'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected>
++export type AccountMenuProps = PropsRuntime<'settings.launcher'> & PropsRenderSlots<'settings.launcher.notifications'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected & { hideAccountUi?: boolean }>
+ 
+ /** The signed-in label stays empty while the profile loads.
+  * @param props - sidebar geometry, settings navigation and account operations.
+@@ -22,18 +22,18 @@ export type AccountMenuProps = PropsRuntime<'settings.launcher'> & PropsRenderSl
+ export function AccountMenu({
+   subscribeSessionExpired, subscribeModelSignInRequired, wide, settingsShortcut, openSettings, openOnboarding, settingsOpen,
+   useAccount, useTheme, signOut, hasRunningAccountTasks, refreshAccount, renderSlot,
+-  contactUs, showLogin, start, cancel, avatarFailed, t,
++  contactUs, showLogin, start, cancel, avatarFailed, t, hideAccountUi = false,
+ }: AccountMenuProps) {
+   // The launcher outlives the panel, so a false-to-true edge is one Settings entry:
+   // re-renders, section switches and tab switches inside one open must not read again.
+   const settingsWasOpen = useRef(false)
+   useEffect(() => {
+-    if (settingsOpen && !settingsWasOpen.current) void refreshAccount()
++    if (!hideAccountUi && settingsOpen && !settingsWasOpen.current) void refreshAccount()
+     settingsWasOpen.current = settingsOpen
+-  }, [refreshAccount, settingsOpen])
++  }, [hideAccountUi, refreshAccount, settingsOpen])
+   const account = useAccount(state => state)
+   const colorScheme = useTheme(snapshot => snapshot.active.colorScheme)
+-  const signedIn = account.view?.status === 'credential-stored'
++  const showAccountIdentity = !hideAccountUi && account.view?.status === 'credential-stored'
+   const [signInNotice, setSignInNotice] = useState(0)
+   useEffect(() => subscribeModelSignInRequired?.(() => { setSignInNotice(value => value + 1) }), [subscribeModelSignInRequired])
+   const [expiryNotice, setExpiryNotice] = useState(false)
+@@ -54,40 +54,40 @@ export function AccountMenu({
+   // The plugin's start publishes `loginFailed` before it rejects, so the dialog owns the report.
+   const beginSignIn = (): void => { setOpen(false); void start().catch(() => undefined) }
+   const openAccount = useCallback(() => { openSettings('account') }, [openSettings])
+-  return <div className={css.root} data-inset={signedIn && wide}>
+-    {signInNotice > 0 && <Toast key={signInNotice} text={t('modelSignInRequired')} onDone={() => { setSignInNotice(0) }} />}
+-    {expiryNotice && <Toast text={t('sessionExpired')} onDone={() => { setExpiryNotice(false) }} />}
+-    <div className={css.notifications} hidden={!wide}>{renderSlot('settings.launcher.notifications', {
+-      active: signedIn && !account.desktopOnboardingVisible && !account.onboarding, openAccount,
+-    })}</div>
+-    <Menu open={open} side="top" portal autoFocus className={css.anchor} listClassName={signedIn ? undefined : css.signedOutMenu}
+-      anchor={<button ref={trigger} type="button" className={css.trigger} data-collapsed={!wide} data-signed-out={!signedIn} aria-label={t('menu')}
++  return <div className={css.root} data-inset={showAccountIdentity && wide}>
++    {signInNotice > 0 && <Toast key={signInNotice} text={t(hideAccountUi ? 'modelCredentialsUnavailable' : 'modelSignInRequired')} onDone={() => { setSignInNotice(0) }} />}
++    {expiryNotice && <Toast text={t(hideAccountUi ? 'modelCredentialsExpired' : 'sessionExpired')} onDone={() => { setExpiryNotice(false) }} />}
++    {!hideAccountUi && <div className={css.notifications} hidden={!wide}>{renderSlot('settings.launcher.notifications', {
++      active: showAccountIdentity && !account.desktopOnboardingVisible && !account.onboarding, openAccount,
++    })}</div>}
++    <Menu open={open} side="top" portal autoFocus className={css.anchor} listClassName={showAccountIdentity ? undefined : css.signedOutMenu}
++      anchor={<button ref={trigger} type="button" className={css.trigger} data-collapsed={!wide} data-signed-out={!showAccountIdentity} aria-label={t(hideAccountUi ? 'more' : 'menu')}
+         aria-haspopup="menu" aria-expanded={open} onClick={() => { setOpen(value => !value) }}>
+-        {signedIn
++        {showAccountIdentity
+           ? <span className={css.avatar} data-avatar-status={account.avatar?.status}>
+             <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} />
+           </span>
+           : <IconEllipsisOutlineMedium size={14} />}
+-        {wide && <span className={css.label}>{signedIn ? label : t('more')}</span>}
++        {wide && <span className={css.label}>{showAccountIdentity ? label : t('more')}</span>}
+       </button>}
+       items={[
+         { id: 'settings', label: t('settings'), icon: <IconSettingsOutlineMedium size={16} />,
+           ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },
+         { id: 'contact', label: t('contactUs'), icon: <IconPaperPlaneOutlineMedium size={16} /> },
+-        ...(signedIn ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]
++        ...(hideAccountUi ? [] : showAccountIdentity ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]
+           : [{ id: 'signin', label: t('signIn'), icon: <IconUserOutlineMedium size={16} /> }]),
+       ]}
+       onClose={() => { setOpen(false) }}
+       onSelect={(id) => {
+         if (id === 'settings') { setOpen(false); trigger.current?.focus(); openSettings() }
+         else if (id === 'contact') { setOpen(false); contactUs() }
+-        else if (id === 'signin') beginSignIn()
+-        else void requestSignOut()
++        else if (!hideAccountUi && id === 'signin') beginSignIn()
++        else if (showAccountIdentity && id === 'signout') void requestSignOut()
+       }} />
+-    {account.loginVisible && !account.onboarding && <SignInDialog account={account} colorScheme={colorScheme}
++    {!hideAccountUi && account.loginVisible && !account.onboarding && <SignInDialog account={account} colorScheme={colorScheme}
+       start={start} cancel={cancel} t={t}
+       close={() => { showLogin(false) }} useApiKey={() => { showLogin(false); openOnboarding('deepseek-official') }} />}
+-    {signedIn && signOutImpact !== undefined && <SignOutDialog running={signOutImpact} signOut={signOut}
++    {showAccountIdentity && signOutImpact !== undefined && <SignOutDialog running={signOutImpact} signOut={signOut}
+       close={() => { setSignOutImpact(undefined) }} t={t} />}
+   </div>
+ }
+diff --git a/packages/client/ui-settings-account/src/client/index.ts b/packages/client/ui-settings-account/src/client/index.ts
+index a8ac2c8..322af93 100644
+--- a/packages/client/ui-settings-account/src/client/index.ts
++++ b/packages/client/ui-settings-account/src/client/index.ts
+@@ -46,12 +46,14 @@ export const inject = ['slots', 'locale', 'remote', 'remote.account', 'remote.se
+ /** Register account UI in Desktop and plain Web clients. @param ctx - client plugin context. */
+ export function apply(ctx: Context): void {
+   const desktop = 'dshDesktop' in globalThis
++  const hideAccountUi = desktop && 'dshDesktopBoot' in globalThis && document.documentElement.dataset.platform === 'win32'
+   ctx.effect(() => ctx.locale.register('settings.account', { en, zh, ja, es, fr, de, ru, pt }), 'account: dictionaries')
+   const t = ctx.locale.bind('settings.account')
+   const page = globalThis as Partial<Record<typeof CONTACT_CONFIG_GLOBAL, unknown>>
+   const config = ContactConfig(page[CONTACT_CONFIG_GLOBAL] ?? {})
+   let snapshot: AccountSnapshot = {
+-    view: undefined, details: undefined, avatar: undefined, failed: false, loginVisible: false, desktopOnboardingVisible: desktop,
++    view: undefined, details: undefined, avatar: undefined, failed: false, loginVisible: false,
++    desktopOnboardingVisible: desktop && !hideAccountUi,
+   }
+   // Desktop main opens the authorization page natively; a plain browser opens it in a tab it owns.
+   const browser = new BrowserLogin(url => authorizeUrlWithTheme(url, ctx.theme.getTheme().active.colorScheme))
+@@ -256,6 +258,12 @@ export function apply(ctx: Context): void {
+       throw result.error
+     },
+   }
++  ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.launcher', () => ctx.slots.register({
++    name: 'settings.launcher', locale: 'settings.account', inject: () => ({ ...operations, hideAccountUi }),
++    children: { 'settings.launcher.notifications': { kind: 'single', scope: 'root' } },
++  }, AccountMenu)))
++  if (hideAccountUi) return
++
+   if (desktop) {
+     const controller = new DesktopOnboardingController(
+       ctx.configForms.get<OnboardingSettings>(DESKTOP_ONBOARDING_NAMESPACE),
+@@ -311,10 +319,6 @@ export function apply(ctx: Context): void {
+       }),
+     }, AccountPlatformHost))
+   }
+-  ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.launcher', () => ctx.slots.register({
+-    name: 'settings.launcher', locale: 'settings.account', inject: () => operations,
+-    children: { 'settings.launcher.notifications': { kind: 'single', scope: 'root' } },
+-  }, AccountMenu)))
+   ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.section', () => {
+     let unregister: (() => void) | undefined
+     const update = () => {
+diff --git a/packages/client/ui-settings-account/src/client/locales.ts b/packages/client/ui-settings-account/src/client/locales.ts
+index 1e5efc5..4e73a0f 100644
+--- a/packages/client/ui-settings-account/src/client/locales.ts
++++ b/packages/client/ui-settings-account/src/client/locales.ts
+@@ -3,6 +3,8 @@ import { onboardingZh, onboardingEn, onboardingJa, onboardingEs, onboardingFr, o
+ 
+ /** English account dictionary. */
+ export const en = {
++  modelCredentialsUnavailable: 'Model credentials are unavailable. Check Settings → Models.',
++  modelCredentialsExpired: 'Model credentials have expired. Check Settings → Models.',
+   modelSignInRequired: 'Model unavailable. Please sign in and try again.',
+   sessionExpired: 'You have signed out of your account, please log in again.',
+   ...onboardingEn,
+@@ -38,6 +40,8 @@ export const en = {
+ export type AccountKey = keyof typeof en
+ /** Chinese account settings copy. */
+ export const zh: Record<AccountKey, string> = {
++  modelCredentialsUnavailable: '模型凭据不可用，请前往「设置 → 模型」检查配置。',
++  modelCredentialsExpired: '模型凭据已过期，请前往「设置 → 模型」检查配置。',
+   modelSignInRequired: '当前模型暂不可用，请登录后再试',
+   sessionExpired: '登录信息已失效，请重新登录',
+   ...onboardingZh,
+@@ -72,6 +76,8 @@ export const zh: Record<AccountKey, string> = {
+ 
+ /** Japanese copy, checked against the English keys. */
+ export const ja = {
++  modelCredentialsUnavailable: 'モデルの認証情報を利用できません。「設定 → モデル」を確認してください。',
++  modelCredentialsExpired: 'モデルの認証情報の有効期限が切れました。「設定 → モデル」を確認してください。',
+   ...onboardingJa,
+   'modelSignInRequired': 'モデルを利用できません。ログインしてから再試行してください。',
+   'sessionExpired': 'アカウントからログアウトしました。もう一度ログインしてください。',
+@@ -131,6 +137,8 @@ export const ja = {
+ 
+ /** Spanish dictionary, checked against the English keys. */
+ export const es = {
++  modelCredentialsUnavailable: 'Las credenciales del modelo no están disponibles. Revisa Configuración → Modelos.',
++  modelCredentialsExpired: 'Las credenciales del modelo han caducado. Revisa Configuración → Modelos.',
+   modelSignInRequired: 'Modelo no disponible. Por favor inicia sesión y vuelve a intentarlo.',
+   sessionExpired: 'Has cerrado sesión en tu cuenta, inicia sesión nuevamente.',
+   ...onboardingEs,
+@@ -165,6 +173,8 @@ export const es = {
+ 
+ /** French dictionary, checked against the English keys. */
+ export const fr = {
++  modelCredentialsUnavailable: 'Les identifiants du modèle sont indisponibles. Vérifiez Paramètres → Modèles.',
++  modelCredentialsExpired: 'Les identifiants du modèle ont expiré. Vérifiez Paramètres → Modèles.',
+   modelSignInRequired: 'Modèle indisponible. Veuillez vous connecter et réessayer.',
+   sessionExpired: 'Vous vous êtes déconnecté de votre compte, veuillez vous reconnecter.',
+   ...onboardingFr,
+@@ -199,6 +209,8 @@ export const fr = {
+ 
+ /** German dictionary, checked against the English keys. */
+ export const de = {
++  modelCredentialsUnavailable: 'Die Modellzugangsdaten sind nicht verfügbar. Prüfen Sie Einstellungen → Modelle.',
++  modelCredentialsExpired: 'Die Modellzugangsdaten sind abgelaufen. Prüfen Sie Einstellungen → Modelle.',
+   modelSignInRequired: 'Modell nicht verfügbar. Bitte melden Sie sich an und versuchen Sie es erneut.',
+   sessionExpired: 'Sie haben sich von Ihrem Konto abgemeldet. Bitte melden Sie sich erneut an.',
+   ...onboardingDe,
+@@ -233,6 +245,8 @@ export const de = {
+ 
+ /** Russian dictionary, checked against the English keys. */
+ export const ru = {
++  modelCredentialsUnavailable: 'Учётные данные модели недоступны. Проверьте раздел «Настройки → Модели».',
++  modelCredentialsExpired: 'Срок действия учётных данных модели истёк. Проверьте раздел «Настройки → Модели».',
+   modelSignInRequired: 'Модель недоступна. Пожалуйста, войдите в систему и повторите попытку.',
+   sessionExpired: 'Вы вышли из своей учетной записи, пожалуйста, войдите снова.',
+   ...onboardingRu,
+@@ -267,6 +281,8 @@ export const ru = {
+ 
+ /** Portuguese dictionary, checked against the English keys. */
+ export const pt = {
++  modelCredentialsUnavailable: 'As credenciais do modelo não estão disponíveis. Confira Configurações → Modelos.',
++  modelCredentialsExpired: 'As credenciais do modelo expiraram. Confira Configurações → Modelos.',
+   modelSignInRequired: 'Modelo indisponível. Faça login e tente novamente.',
+   sessionExpired: 'Você saiu da sua conta, faça login novamente.',
+   ...onboardingPt,
+diff --git a/packages/client/ui-settings-account/tests/account.client.spec.tsx b/packages/client/ui-settings-account/tests/account.client.spec.tsx
+index 50b2668..6d05a8f 100644
+--- a/packages/client/ui-settings-account/tests/account.client.spec.tsx
++++ b/packages/client/ui-settings-account/tests/account.client.spec.tsx
+@@ -2,6 +2,7 @@
+ import { cleanup, fireEvent, render, screen, act, within } from '@testing-library/react'
+ import { useMemo, useSyncExternalStore } from 'react'
+ import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
++import type { Context } from '@deepseek-ai/cordis'
+ import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
+ import type { AccountDetails, AccountView, SignInAttemptId } from '@deepseek-ai/dsh-deepseek-account/types'
+ import type { ThemeSnapshot } from '@deepseek-ai/dsh-client-ui-theme/client'
+@@ -202,6 +203,61 @@ it.each([en, zh])('offers settings, contact and sign-in from the signed-out acco
+   expect(operations.contactUs).toHaveBeenCalledOnce()
+ })
+ 
++it.each(['signed-out', 'credential-stored'] as const)('keeps Windows settings and feedback without account UI when %s', async (status) => {
++  const { AccountMenu } = await import('../src/client/AccountMenu.tsx')
++  const operations = operationsOf({ status, attempt: null }, {
++    profile: { status: 'ready', value: { id: null, name: 'Existing account', contact: null } },
++  })
++  const openSettings = vi.fn()
++  const expiry = vi.fn<(listener: () => void) => () => void>(() => () => {})
++  const authFailure = vi.fn<(listener: () => void) => () => void>(() => () => {})
++  const renderSlot = vi.fn(() => null)
++  render(<AccountMenu {...({} as GlobalStandardProps)} {...operations} renderSlot={renderSlot}
++    hideAccountUi wide settingsOpen={false} settingsShortcut={{ keys: ['Ctrl', ','], aria: 'Control+,' }}
++    useAccount={select => select({ ...operations.hooks.account.getSnapshot(), loginVisible: true })}
++    useTheme={select => select(operations.hooks.theme.getSnapshot())}
++    subscribeSessionExpired={expiry} subscribeModelSignInRequired={authFailure}
++    openSettings={openSettings} openOnboarding={vi.fn()} t={key => en[key as AccountKey]} />)
++
++  expect(screen.queryByText('Existing account')).toBeNull()
++  expect(screen.queryByRole('dialog')).toBeNull()
++  expect(renderSlot).not.toHaveBeenCalled()
++  const trigger = screen.getByRole('button', { name: en.more })
++  fireEvent.click(trigger)
++  expect(screen.getAllByRole('menuitem')).toHaveLength(2)
++  const settings = screen.getByRole('menuitem', { name: new RegExp(en.settings, 'u') })
++  expect(settings.getAttribute('aria-keyshortcuts')).toBe('Control+,')
++  fireEvent.click(settings)
++  expect(openSettings).toHaveBeenCalledExactlyOnceWith()
++  fireEvent.click(trigger)
++  fireEvent.click(screen.getByRole('menuitem', { name: en.contactUs }))
++  expect(operations.contactUs).toHaveBeenCalledOnce()
++  act(() => { expiry.mock.calls[0]![0](); authFailure.mock.calls[0]![0]() })
++  expect(screen.getByText(en.modelCredentialsExpired)).toBeTruthy()
++  expect(screen.getByText(en.modelCredentialsUnavailable)).toBeTruthy()
++  expect(screen.queryByText(en.modelSignInRequired)).toBeNull()
++  expect(screen.queryByText(en.sessionExpired)).toBeNull()
++})
++
++it('registers only the settings launcher on Shaco Windows and leaves account quota to the Chat fallback', async () => {
++  const { apply } = await import('../src/client/index.ts')
++  vi.stubGlobal('dshDesktop', {})
++  vi.stubGlobal('dshDesktopBoot', {})
++  vi.stubGlobal('dshPlatform', {})
++  document.documentElement.dataset.platform = 'win32'
++  onTestFinished(() => { delete document.documentElement.dataset.platform })
++  const register = vi.fn<(options: { name: string; inject: () => { hideAccountUi: boolean } }) => void>()
++  const provide = vi.fn()
++  apply({
++    effect: vi.fn(), locale: { bind: vi.fn() }, provide,
++    remoteAccess: { whenAccess: (_access: string, activate: () => unknown) => activate() },
++    slots: { inject: (_slot: string, activate: () => void) => activate(), register },
++  } as unknown as Context)
++  expect(register.mock.calls.map(([options]) => options.name)).toEqual(['settings.launcher'])
++  expect(register.mock.calls[0]![0].inject().hideAccountUi).toBe(true)
++  expect(provide).toHaveBeenCalledWith('accountUi', expect.objectContaining({ getSnapshot: expect.any(Function) }))
++})
++
+ it.each([true, false])('keeps the account inset local through sign-in changes with wide=%s', async (wide) => {
+   const { AccountMenu } = await import('../src/client/AccountMenu.tsx')
+   let operations = operationsOf({ status: 'signed-out', attempt: null })

@@ -1,0 +1,3 @@
+- insert:
+    - id: harness-ui-customization
+      name: '@shaco-forge/harness-ui-customization'

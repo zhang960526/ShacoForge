@@ -1,0 +1,255 @@
+diff --git a/apps/desktop/tests/profile-brand-default.spec.ts b/apps/desktop/tests/profile-brand-default.spec.ts
+index 955aa5f..02a8a30 100644
+--- a/apps/desktop/tests/profile-brand-default.spec.ts
++++ b/apps/desktop/tests/profile-brand-default.spec.ts
+@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, u
+ import { tmpdir } from 'node:os'
+ import { dirname, join } from 'node:path'
+ import { fileURLToPath } from 'node:url'
+-import { composeEntries, loadProfileDirectory, PROFILE_PATCH_FILENAME } from '@deepseek-ai/dsh-app-boot'
++import { composeEntries, loadProfileDirectory, PROFILE_PATCH_FILENAME, readProfilePatches, type ProfileContext } from '@deepseek-ai/dsh-app-boot'
+ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+ import { createPluginProfile } from '../src/project-manager.ts'
+ 
+@@ -21,6 +21,18 @@ it('loads the installation-owned brand once and retains user configuration', ()
+     expect(initial.layers.filter(layer => layer.packageName === plugin)).toHaveLength(1)
+     expect(composeEntries([...initial.layers.map(layer => layer.patches), initial.patches]).find(row => row.id === id))
+       .toMatchObject({ config: { brandName: brand, defaultEnabled: true } })
++    const context: ProfileContext = {
++      name: 'desktop', dir: profile, patchPath: join(profile, PROFILE_PATCH_FILENAME),
++      installAnchor: anchor, cwd: profile, home, startedBundles: [plugin], overlays: [], telemetryDisabledEnv: undefined,
++    }
++    const source = { ...initial, layers: initial.layers.map(layer => layer.packageName !== plugin ? layer : {
++      ...layer, patches: [...layer.patches, { insert: [{ id: 'session-log-deepseek', name: '@deepseek-ai/dsh-session-log-deepseek' }] }],
++    }) }
++    const logPreference = (overlays: ProfileContext['overlays']) =>
++      composeEntries([readProfilePatches('test', { ...context, overlays }, source)])
++        .find(row => row.id === 'session-log-deepseek')?.config
++    expect(logPreference([])).toEqual({ enabled: false })
++    expect(logPreference([{ id: 'session-log-deepseek', config: { enabled: true } }])).toEqual({ enabled: true })
+     const userPatch = `- id: ${id}\n  config:\n    brandName: Existing Brand\n`
+     writeFileSync(join(profile, PROFILE_PATCH_FILENAME), userPatch)
+     const existing = loadProfileDirectory('dsh desktop', profile, anchor)
+diff --git a/packages/boot/app-boot/src/profile-context.ts b/packages/boot/app-boot/src/profile-context.ts
+index 4c4882f..8273b33 100644
+--- a/packages/boot/app-boot/src/profile-context.ts
++++ b/packages/boot/app-boot/src/profile-context.ts
+@@ -82,6 +82,12 @@ export function readProfilePatches(binName: string, context: ProfileContext, ini
+   const telemetryPatch = resolveTelemetryPatch(context.telemetryDisabledEnv, rows.some(row => row.id === TELEMETRY_ROW_ID))
+   if (telemetryPatch !== undefined) patches.push(telemetryPatch)
+   if (hasBundledShacoBrand(context.dir, context.installAnchor)) {
++    const sessionLog = rows.find(row => row.id === 'session-log-deepseek')
++    const logConfig = sessionLog?.config
++    const logFields = typeof logConfig === 'object' && logConfig !== null && !Array.isArray(logConfig) ? logConfig : {}
++    if (sessionLog !== undefined && !Object.hasOwn(logFields, 'enabled')) {
++      patches.push({ id: 'session-log-deepseek', config: { ...logFields, enabled: false } })
++    }
+     if (rows.some(row => row.id === 'harness-ui-customization')) {
+       patches.push({ id: 'harness-ui-customization', disabled: true })
+     }
+diff --git a/packages/client/ui-settings-general/src/client/GeneralSection.module.css b/packages/client/ui-settings-general/src/client/GeneralSection.module.css
+index d9c83d8..3a76403 100644
+--- a/packages/client/ui-settings-general/src/client/GeneralSection.module.css
++++ b/packages/client/ui-settings-general/src/client/GeneralSection.module.css
+@@ -7,6 +7,6 @@
+   width: 100%;
+ }
+ 
+-.section > :global([data-slot='settings.general.item']) > :last-child {
++.section > :global([data-slot='settings.general.item']):last-child > :last-child {
+   border-bottom: none;
+ }
+diff --git a/packages/client/ui-settings-general/src/client/GeneralSection.tsx b/packages/client/ui-settings-general/src/client/GeneralSection.tsx
+index 1217b36..211b100 100644
+--- a/packages/client/ui-settings-general/src/client/GeneralSection.tsx
++++ b/packages/client/ui-settings-general/src/client/GeneralSection.tsx
+@@ -1,20 +1,31 @@
+ /** The General section: one column rendering feature-owned item contributions. */
++import { Fragment } from 'react'
+ import type { PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+ import css from './GeneralSection.module.css'
+ 
+ /** Full component props: section owner share plus item render share. */
+ export type GeneralSectionComponentProps =
+-  PropsRuntime<'settings.section'> & PropsRenderSlots<'settings.general.item'>
++  PropsRuntime<'settings.section'> & PropsRenderSlots<'settings.general.item'> & {
++    useVisibleItemIds?: () => readonly string[]
++  }
++
++function VisibleItems({ renderSlot, useItemIds }: {
++  renderSlot: GeneralSectionComponentProps['renderSlot']
++  useItemIds: () => readonly string[]
++}) {
++  return useItemIds().map(id => <Fragment key={id}>{renderSlot('settings.general.item', {}, { only: id })}</Fragment>)
++}
+ 
+ /**
+  * Render the General section content column.
+  * @param props - composed slot props (contract/slots.ts).
+  * @returns the section element tree.
+  */
+-export function GeneralSection({ renderSlot }: GeneralSectionComponentProps) {
++export function GeneralSection({ renderSlot, useVisibleItemIds }: GeneralSectionComponentProps) {
+   return (
+     <div className={css.section}>
+-      {renderSlot('settings.general.item', {})}
++      {useVisibleItemIds === undefined ? renderSlot('settings.general.item', {})
++        : <VisibleItems renderSlot={renderSlot} useItemIds={useVisibleItemIds} />}
+     </div>
+   )
+ }
+diff --git a/packages/client/ui-settings-general/src/client/index.ts b/packages/client/ui-settings-general/src/client/index.ts
+index 3ee2c01..8a744d8 100644
+--- a/packages/client/ui-settings-general/src/client/index.ts
++++ b/packages/client/ui-settings-general/src/client/index.ts
+@@ -9,6 +9,7 @@
+  * Export discipline: packages/client/AGENTS.md.
+  */
+ import type { Context as ClientContext } from '@deepseek-ai/cordis'
++import { useSyncExternalStore } from 'react'
+ // Type-only: pulls the remoteAccess service merge (ctx.remoteAccess).
+ import type {} from '@deepseek-ai/dsh-api-remote-access/client'
+ // Type-only: pulls the ctx.remote merge and its fixed Host facts.
+@@ -68,6 +69,11 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
+ 
+ /** Dictionary namespace owned by this plugin (shell chrome + General copy). */
+ const NS = 'settings'
++const hiddenGeneralItems = new Set([
++  'transcript-view', 'developer-tools', 'shortcuts', 'link-opening', 'composer-enter',
++  'performance-usage', 'session-log-deepseek', 'desktop-update-channel', 'current-version',
++])
++const hiddenSections = new Set(['plugins', 'agent-presets'])
+ 
+ /**
+  * Required services (cordis fiber inject). The target slots are declared by
+@@ -82,6 +88,7 @@ export const inject = ['slots', 'locale', 'connection', 'remote', 'remote.settin
+  * @param ctx - client root context.
+  */
+ export function apply(ctx: ClientContext): void {
++  const shacoWindows = 'dshDesktopBoot' in globalThis && document.documentElement.dataset.platform === 'win32'
+   ctx.slots.inject('settings.general.item', () => ctx.slots.register({
+     name: 'settings.general.item', id: 'developer-tools', order: 15, locale: NS,
+     inject: (): DeveloperToolsRowInjected => ({
+@@ -166,6 +173,7 @@ export function apply(ctx: ClientContext): void {
+             rowsVersion = version
+             rowsRevision = revision
+             rows = ctx.slots.entries('settings.section')
++              .filter(e => !shacoWindows || !hiddenSections.has(e.options.id ?? ''))
+               .map(e => ({
+                 /* v8 ignore next -- list-slot registration requires id (SlotCore rejects an entry without one) */
+                 id: e.options.id ?? '',
+@@ -263,12 +271,24 @@ export function apply(ctx: ClientContext): void {
+   }
+   ctx.slots.inject('settings.close', () =>
+     ctx.slots.register({ name: 'settings.close', locale: NS }, CloseLabel))
++  const generalItems = 'settings.general.item'
++  const slots = ctx.slots
++  const subscribeGeneralItems = (listener: () => void) => slots.subscribe(generalItems, listener)
++  const generalItemsVersion = () => slots.getVersion(generalItems)
++  const useVisibleItemIds = () => {
++    useSyncExternalStore(subscribeGeneralItems, generalItemsVersion, generalItemsVersion)
++    return slots.entriesOfSlot(generalItems)
++      .filter(entry => entry.options.id !== undefined && !hiddenGeneralItems.has(entry.options.id))
++      .sort((a, b) => (a.options.order ?? 0) - (b.options.order ?? 0))
++      .map(entry => entry.options.id!)
++  }
+   ctx.slots.inject('settings.section', () => ctx.slots.register({
+     name: 'settings.section',
+     id: 'general',
+     order: 0,
+     label: () => t('general.nav'),
+     locale: NS,
++    inject: () => shacoWindows ? { useVisibleItemIds } : {},
+     children: { 'settings.general.item': { kind: 'list', scope: 'root' } },
+   }, GeneralSection))
+   // The page's module system applies no plugin update from another Host release; this dialog offers the reload.
+diff --git a/packages/client/ui-settings-general/tests/shell.client.spec.ts b/packages/client/ui-settings-general/tests/shell.client.spec.ts
+index 75af01b..37da0dc 100644
+--- a/packages/client/ui-settings-general/tests/shell.client.spec.ts
++++ b/packages/client/ui-settings-general/tests/shell.client.spec.ts
+@@ -6,6 +6,7 @@
+  * roster's Connection, and it survives a Loader rebuild of the declarer.
+  */
+ import { describe, expect, onTestFinished, vi } from 'vitest'
++import { renderHook } from '@testing-library/react'
+ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+ import { createClientTest, type TestClient, webApp } from '@deepseek-ai/dsh-client-test-runtime/src/assembly/index.ts'
+ import { inject } from '../src/client/index.ts'
+@@ -116,6 +117,28 @@ describe('ui-settings-general shell', () => {
+     off()
+   })
+ 
++  it('keeps General and Models and filters the specified Windows General entries', async ({ start }) => {
++    vi.stubGlobal('dshDesktopBoot', {})
++    vi.stubGlobal('dshDesktop', { keyboard: { subscribe: () => () => {} } })
++    document.documentElement.dataset.platform = 'win32'
++    onTestFinished(() => { vi.unstubAllGlobals(); delete document.documentElement.dataset.platform })
++    const c = await start()
++    expect(injectedOf(c).hooks.sections.getSnapshot().map(row => row.id)).toEqual(['general', 'models'])
++    for (const id of ['session-log-deepseek', 'desktop-update-channel', 'shaco-v2-light-pixel']) {
++      c.ctx.slots.register({ name: 'settings.general.item', id, priority: -1 } as never, () => null)
++    }
++    const entry = c.ctx.slots.entries('settings.section').find(row => row.options.id === 'general')!
++    const { useVisibleItemIds } = (entry.inject as () => { useVisibleItemIds: () => readonly string[] })()
++    const { result, unmount } = renderHook(useVisibleItemIds)
++    try {
++      expect(result.current).toEqual(expect.arrayContaining(['appearance', 'shaco-v2-light-pixel']))
++      for (const id of ['transcript-view', 'developer-tools', 'shortcuts', 'link-opening', 'composer-enter',
++        'performance-usage', 'session-log-deepseek', 'desktop-update-channel', 'current-version']) {
++        expect(result.current).not.toContain(id)
++      }
++    } finally { unmount() }
++  }, COLD_BOOT_TIMEOUT_MS)
++
+   it('shows Account first only while signed in and removes it on sign-out', async ({ start }) => {
+     const c = await start()
+     const { sections } = injectedOf(c).hooks
+diff --git a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx b/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
+index c8193d2..7bddef5 100644
+--- a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
++++ b/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
+@@ -170,7 +170,9 @@ export function SidebarRoot({
+   const panels = usePanels(snapshot => snapshot)
+   const unpinned = useEntryPins(ids => ids)
+   const activePanelId = usePanelInfo(info => info.activePanelId)
+-  const hasEntryActions = useEntryActions(registered => registered)
++  const entryActionsRegistered = useEntryActions(registered => registered)
++  const shacoWindows = 'dshDesktopBoot' in globalThis && document.documentElement.dataset.platform === 'win32'
++  const hasEntryActions = entryActionsRegistered && !shacoWindows
+   const shortcut = useShortcuts(rows => rows.find(row => row.id === 'sidebar.left.toggle'))
+   const newShortcut = useShortcuts(rows => rows.find(row => row.id === 'session.new'))
+   // A page whose access snapshot excludes starting a Session offers no New Session affordance.
+diff --git a/packages/client/ui-sidebar/tests/panel-list.client.spec.tsx b/packages/client/ui-sidebar/tests/panel-list.client.spec.tsx
+index 554192b..880bfdd 100644
+--- a/packages/client/ui-sidebar/tests/panel-list.client.spec.tsx
++++ b/packages/client/ui-sidebar/tests/panel-list.client.spec.tsx
+@@ -2,7 +2,7 @@
+ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+ /** Global panel rows and DOM focus through the production slot renderer. */
+ import type { Context } from '@deepseek-ai/cordis'
+-import { afterEach, describe, expect, it, vi } from 'vitest'
++import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+ import { act, cleanup, fireEvent, waitFor, within } from '@testing-library/react'
+ import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
+ import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
+@@ -377,6 +377,20 @@ describe('sidebar launcher pins', () => {
+     expect(within(navigation).getByRole('button', { name: 'More' })).toBeTruthy()
+   })
+ 
++  it('hides More and keeps previously unpinned entries accessible on Shaco Windows', async () => {
++    vi.stubGlobal('dshDesktopBoot', {})
++    document.documentElement.dataset.platform = 'win32'
++    onTestFinished(() => { vi.unstubAllGlobals(); delete document.documentElement.dataset.platform })
++    localStorage.setItem(PINS_KEY, JSON.stringify({ unpinned: [ALPHA] }))
++    const { runtime, locale, view } = await bench()
++    await mountProbeActions(runtime)
++    await mountPanels(runtime, locale)
++    const navigation = await view.findByRole('navigation', { name: 'Global panels' })
++    expect(within(navigation).getAllByRole('button').map(row => row.getAttribute('aria-label')))
++      .toEqual(['Beta panel', 'Alpha panel'])
++    expect(localStorage.getItem(PINS_KEY)).toBe(JSON.stringify({ unpinned: [ALPHA] }))
++  })
++
+   it.each([false, true])('opens, pins, and dismisses through the More menu with collapsed=%s', async (collapsed) => {
+     const { runtime, locale, layout, view } = await bench(collapsed)
+     await mountPanels(runtime, locale)

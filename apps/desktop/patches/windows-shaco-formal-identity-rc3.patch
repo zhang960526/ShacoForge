@@ -1,0 +1,237 @@
+diff --git a/apps/desktop/.env.windows.example b/apps/desktop/.env.windows.example
+index fd45f0c..c161863 100644
+--- a/apps/desktop/.env.windows.example
++++ b/apps/desktop/.env.windows.example
+@@ -1,47 +1,10 @@
+-# Copy to .env.windows (Git ignored). Use UTF-8 and quote secrets containing # or spaces.
+-# Credential file paths may be absolute or relative to apps/desktop. Values are not shell-expanded.
+-DSH_DESKTOP_APP_ID=com.deepseek.dsh
+-DSH_DESKTOP_AUTO_UPDATE_ENV=test
+-DOWNLOAD_TEST_ORIGIN=
+-# Required for test releases: 32 lowercase hexadecimal characters from a secure random generator.
+-# Generate once per release batch; retain it for retries and versions testing upgrades within that batch.
+-DOWNLOAD_TEST_RELEASE_ID=
++# Windows Shaco Forge 0.1 (technical version 0.1.0), fresh-install candidate.
++# Copy to the Git-ignored .env.windows.
++# Use the Windows unsigned packaging command until the signing path is approved.
++DSH_DESKTOP_APP_ID=com.shacoforge.desktop
+ 
+-# Optional npm registry for the bundled dsh runtime install; defaults to https://registry.npmjs.org/.
+-# A local mirror such as https://registry.npmmirror.com speeds up repeated local packages.
+-# DSH_DESKTOP_NPM_REGISTRY=https://registry.npmmirror.com
++# Optional npm registry for the bundled Harness Runtime.
++# DSH_DESKTOP_NPM_REGISTRY=https://registry.npmjs.org/
+ 
+-
+-# The selected mandatory-update origin is required, including unsigned and preparation builds.
+-DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN=
+-DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN=
+-# Set approved login origins for test builds; omit allowedAuthOrigins for production.
+-# Optional polling and fallback-page options belong in the same JSON value.
+-# The fallback-page allowlist defaults to the selected service origin.
+-DSH_DESKTOP_MANDATORY_UPDATE_CONFIG='{"allowedAuthOrigins":["https://login.example.com"]}'
+-
+-DSH_DESKTOP_WINDOWS_CER_FILE=
+-DSH_DESKTOP_WINDOWS_SIGNTOOL=
+-DSH_DESKTOP_WINDOWS_KEY_CONTAINER=
+-DSH_DESKTOP_WINDOWS_TOKEN_PIN=
+-
+-# Optional absolute, private local directory; defaults to %USERPROFILE%\.dsh-desktop-signing\signature-cache\v1.
+-# DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_DIR=C:\Users\build\.dsh-desktop-signing\signature-cache\v1
+-
+-# Cache-hit restore and verification workers (1-8). Hardware signing remains serial.
+-DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_CONCURRENCY=4
+-
+-# Installer archive compression (0-9); lower values trade size for packaging time.
+-DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL=3
+-
+-# Optional upload configuration; packaging does not require these credentials.
+-# DOWNLOAD_TEST_COS_BUCKET=
+-# DOWNLOAD_TEST_COS_SECRET_ID=
+-# DOWNLOAD_TEST_COS_SECRET_KEY=
+-# DOWNLOAD_PROD_COS_BUCKET=
+-# DOWNLOAD_PROD_COS_SECRET_ID=
+-# DOWNLOAD_PROD_COS_SECRET_KEY=
+-
+-# Production fixed downloads require teo:CreatePurgeTask permission on the COS identity.
+-# Required for upload:latest:* and purge:latest; configure the download domain's EO zone.
+-# DOWNLOAD_PROD_EO_ZONE_ID=
++# Optional installer archive compression (0-9).
++# DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL=3
+diff --git a/apps/desktop/scripts/desktop-build-version.d.mts b/apps/desktop/scripts/desktop-build-version.d.mts
+index 969b601..8aab768 100644
+--- a/apps/desktop/scripts/desktop-build-version.d.mts
++++ b/apps/desktop/scripts/desktop-build-version.d.mts
+@@ -1,6 +1,9 @@
+ /** Environment variable that carries the build version through one packaging and upload run. */
+ export const DESKTOP_BUILD_VERSION_ENV: 'DSH_DESKTOP_BUILD_VERSION'
+ 
++/** Product version for the selected packaging identity, independent of the Harness Runtime. */
++export function resolveDesktopProductVersion(platform: NodeJS.Platform, env: NodeJS.ProcessEnv, runtimeVersion: string): string
++
+ /**
+  * Validate a build version against the product version it extends.
+  * @param buildVersion - Version this build publishes.
+diff --git a/apps/desktop/scripts/desktop-build-version.mjs b/apps/desktop/scripts/desktop-build-version.mjs
+index 5a75253..1714d7e 100644
+--- a/apps/desktop/scripts/desktop-build-version.mjs
++++ b/apps/desktop/scripts/desktop-build-version.mjs
+@@ -28,6 +28,19 @@ import { parse } from 'semver'
+ /** Environment variable that carries the build version through one packaging and upload run. */
+ export const DESKTOP_BUILD_VERSION_ENV = 'DSH_DESKTOP_BUILD_VERSION'
+ 
++/**
++ * Keep the Windows product version distinct from the bundled Harness version.
++ * @param {NodeJS.Platform} platform Resolved packaging target.
++ * @param {NodeJS.ProcessEnv} env Packaging environment containing the selected App ID.
++ * @param {string} runtimeVersion Fixed version declared by the upstream Desktop workspace.
++ * @returns {string} Product version for the selected packaging identity.
++ */
++export function resolveDesktopProductVersion(platform, env, runtimeVersion) {
++  return platform === 'win32' && env.DSH_DESKTOP_APP_ID?.trim() === 'com.shacoforge.desktop'
++    ? '0.1.0'
++    : runtimeVersion
++}
++
+ /** Prerelease field that opens a test build's suffix on a stable product version. */
+ const STABLE_TEST_FIELD = 'test'
+ 
+diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
+index 2952506..8edfebb 100644
+--- a/apps/desktop/scripts/electron-builder-config.mjs
++++ b/apps/desktop/scripts/electron-builder-config.mjs
+@@ -22,7 +22,7 @@ import {
+ } from './windows-sign.mjs'
+ import { resolveDesktopAutoUpdateConfig } from './desktop-auto-update-environment.mjs'
+ import { resolveDesktopBuildCommit } from './desktop-build-commit.mjs'
+-import { resolveDesktopBuildVersion } from './desktop-build-version.mjs'
++import { resolveDesktopBuildVersion, resolveDesktopProductVersion } from './desktop-build-version.mjs'
+ import { resolveDesktopPolicyEnvironment } from './desktop-policy-environment.mjs'
+ import { desktopArtifactOutput, desktopTargetBuildPaths, resolveDesktopBuildTarget } from './desktop-build-paths.mjs'
+ import { installWindowsDirectoryInstaller } from './windows-directory-installer.mjs'
+@@ -112,8 +112,12 @@ export function createElectronBuilderConfig(
+   if (preparedRuntime !== undefined) buildPaths.dsh = preparedRuntime
+   // electron-builder merges extraMetadata into the packaged manifest, so a build version here reaches
+   // the artifact names, the update feed, and the installed app.getVersion() the updater compares against.
+-  const productVersion = JSON.parse(readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')).version
++  const runtimeVersion = JSON.parse(readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')).version
++  const productVersion = resolveDesktopProductVersion(resolvedPlatform, env, runtimeVersion)
+   const buildVersion = resolveDesktopBuildVersion(env, productVersion)
++  const artifactVersion = packagesWindows && appId === 'com.shacoforge.desktop' && buildVersion === '0.1.0'
++    ? '0.1'
++    : '${version}'
+   const packaged = resolveDesktopBuildCommit(env)
+   return {
+     appId,
+@@ -123,14 +127,14 @@ export function createElectronBuilderConfig(
+       ...(packagesWindows ? { name: 'shaco-forge-desktop' } : {}),
+       dshDesktopUpdateChannel: update?.channel ?? 'nightly',
+       ...(policy === undefined ? {} : { dshMandatoryUpdatePolicy: policy }),
+-      ...buildVersion === productVersion ? {} : { version: buildVersion },
++      ...buildVersion === runtimeVersion ? {} : { version: buildVersion },
+       ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },
+     },
+     productName: packagesWindows ? WINDOWS_PRODUCT_NAME : 'DeepSeek Harness',
+     // The default copyright uses author.name; this line names the product instead.
+     copyright: `Copyright © ${new Date().getFullYear()} \${productName}`,
+     // Unsigned builds carry their own suffix so a shared file can never pass for a release artifact.
+-    artifactName: `${packagesWindows ? 'shaco-forge' : 'deepseek-harness'}-\${version}-\${os}-\${arch}${output.suffix}.\${ext}`,
++    artifactName: `${packagesWindows ? 'shaco-forge' : 'deepseek-harness'}-${artifactVersion}-\${os}-\${arch}${output.suffix}.\${ext}`,
+     directories: { output: output.directory },
+     asar: true,
+     electronDist: buildPaths.electron,
+@@ -223,10 +227,9 @@ export function createElectronBuilderConfig(
+         await writeMacOSAppUpdateConfig(resourcesDir, resolveMacOSAppUpdateFeed(context.packager.config.publish),
+           context.packager.appInfo.updaterCacheDirName)
+       }
+-      // The bundled runtime declares whichever version prepared it: the product version for an ordinary
+-      // release, and a rewritten one for installed-update qualification.
++      // The bundled runtime keeps its prepared Harness version regardless of the product identity.
+       await verifyDesktopRuntime(buildPaths.dsh,
+-        preparedRuntimeVersion ?? productVersion, { platform: resolvedPlatform, arch: resolvedArch })
++        preparedRuntimeVersion ?? runtimeVersion, { platform: resolvedPlatform, arch: resolvedArch })
+       // Unsigned Windows builds skip electron-builder's afterSign hook.
+       if (packagesWindows && unsigned) await verifyWindowsAsarUnpack(buildPaths.dsh, resourcesDir, windowsCode)
+     },
+diff --git a/apps/desktop/scripts/package-target.ts b/apps/desktop/scripts/package-target.ts
+index b6bc6ef..57cc124 100644
+--- a/apps/desktop/scripts/package-target.ts
++++ b/apps/desktop/scripts/package-target.ts
+@@ -20,7 +20,7 @@ import { resolveWindowsPackageSettings } from './windows-package-settings.mjs'
+ import { packagingErrorDetails, packagingStep } from './packaging-step.mjs'
+ import { notarizeMacOS } from './notarize-macos.mjs'
+ import { resolveMacOSNotarizationEnvironment } from './desktop-release-environment.mjs'
+-import { DESKTOP_BUILD_VERSION_ENV, resolveDesktopBuildVersion, validateDesktopBuildVersion } from './desktop-build-version.mjs'
++import { DESKTOP_BUILD_VERSION_ENV, resolveDesktopBuildVersion, resolveDesktopProductVersion, validateDesktopBuildVersion } from './desktop-build-version.mjs'
+ import { suggestDesktopBuildVersion } from './desktop-build-version-discovery.ts'
+ import { desktopBuildCommitEnvironment, readDesktopBuildCommit, resolveDesktopBuildCommit } from './desktop-build-commit.mjs'
+ import { requireDesktopToolchain } from './desktop-toolchain-preflight.ts'
+@@ -349,7 +349,8 @@ async function main(): Promise<void> {
+     : loadDesktopPackageEnvironment(target.platform, process.env, APP_ROOT, {
+       unsigned: invocation.unsigned, prepareOnly: invocation.prepareOnly,
+     })
+-  const productVersion = packageVersion(join(APP_ROOT, 'package.json'), 'desktop package')
++  const runtimeVersion = packageVersion(join(APP_ROOT, 'package.json'), 'desktop package')
++  const productVersion = resolveDesktopProductVersion(target.platform, environment, runtimeVersion)
+   // Release settings come from the selected configuration files, so the version this run publishes is an
+   // argument; the environment variable below only carries it to the child processes that build.
+   const buildVersion = await resolveRequestedBuildVersion(invocation, productVersion, environment)
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index b6d441a..1572ca4 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -497,9 +497,11 @@ async function main(): Promise<void> {
+   }
+   // Copy comes from the same locale as the update prompts so the dialog
+   // chrome and its content never mix languages.
++  const installedVersion = app.getVersion()
++  const visibleVersion = windowsShell && installedVersion === '0.1.0' ? '0.1' : installedVersion
+   const showAbout = async (): Promise<void> => {
+     await ordinaryMessageBox({ type: 'info', title: locale.messages.aboutMenu, message: locale.messages.aboutProduct,
+-      detail: formatDesktopMessage(locale.messages.aboutVersion, { version: app.getVersion() }),
++      detail: formatDesktopMessage(locale.messages.aboutVersion, { version: visibleVersion }),
+       buttons: [locale.messages.updateAcknowledge], cancelId: 0 })
+   }
+   const commandManager = new DesktopCommandManager({
+@@ -1197,7 +1199,7 @@ async function main(): Promise<void> {
+     : join(process.resourcesPath, 'icon.png')
+   app.setAboutPanelOptions({
+     applicationName: windowsShell ? WINDOWS_SHELL_PRODUCT_NAME : 'DeepSeek Harness',
+-    applicationVersion: app.getVersion(),
++    applicationVersion: visibleVersion,
+     // The release has no separate build number; omit Electron's bundle version.
+     version: '',
+     copyright: '',
+diff --git a/apps/desktop/tests/installer-packaging.spec.ts b/apps/desktop/tests/installer-packaging.spec.ts
+index 7f014cf..9e5f507 100644
+--- a/apps/desktop/tests/installer-packaging.spec.ts
++++ b/apps/desktop/tests/installer-packaging.spec.ts
+@@ -113,6 +113,28 @@ describe('installer preparation preserves application dependencies', () => {
+     expect(config.publish).toBeNull()
+   })
+ 
++  it('selects the approved Windows identity without changing Harness workspace metadata', async () => {
++    const { createElectronBuilderConfig } = await import('../scripts/electron-builder-config.mjs')
++    const { resolveDesktopProductVersion } = await import('../scripts/desktop-build-version.mjs')
++    const appId = 'com.shacoforge.desktop'
++    const runtime = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
++    const env = { DSH_DESKTOP_APP_ID: appId, DSH_DESKTOP_UNSIGNED: '1' }
++    expect(runtime).toBe('0.2.2-rc.3')
++    expect(resolveDesktopProductVersion('win32', env, runtime)).toBe('0.1.0')
++    expect(resolveDesktopProductVersion('darwin', env, runtime)).toBe(runtime)
++    const config = createElectronBuilderConfig({ ...env, DSH_DESKTOP_BUILD_VERSION: '0.1.0' }, 'win32', 'x64')
++    expect(config).toMatchObject({
++      appId, productName: 'Shaco Forge', protocols: [], publish: null,
++      extraMetadata: { dshDesktopAppId: appId, version: '0.1.0' },
++      artifactName: 'shaco-forge-0.1-${os}-${arch}-unsigned.${ext}',
++      win: { target: ['nsis'], forceCodeSigning: false },
++    })
++    const testId = 'invalid.48d8a4e9be5054c9e5f9b9957ca96432.shacoforge'
++    const trial = createElectronBuilderConfig({ ...env, DSH_DESKTOP_APP_ID: testId }, 'win32', 'x64')
++    expect(trial.extraMetadata).not.toHaveProperty('version')
++    expect(trial.extraMetadata).toMatchObject({ dshDesktopAppId: testId })
++  })
++
+   it('packages every preload entry point the shell loads', async () => {
+     const { readdirSync, readFileSync } = await import('node:fs')
+     const sourceDirectory = new URL('../src/', import.meta.url)

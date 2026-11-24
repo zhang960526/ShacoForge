@@ -1,0 +1,31 @@
+{
+  "name": "@shaco-forge/shaco-v2-light-pixel-ui",
+  "version": "0.1.20",
+  "description": "Shaco Forge V2.0 轻像素风 UI",
+  "private": true,
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["cordis.patch.yml", "lib/index.js", "lib/client.js", "assets/font-licenses"],
+  "engines": { "dsh": "0.2.2-rc.3", "node": ">=24.9.0" },
+  "packageManager": "pnpm@11.28.5",
+  "scripts": { "build": "tsdown --config-loader native --config tsdown.config.ts" },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-settings-general",
+        "@deepseek-ai/dsh-client-ui-theme"
+      ]
+    }
+  },
+  "devDependencies": { "tsdown": "0.22.2" }
+}

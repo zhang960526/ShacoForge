@@ -1,0 +1,5 @@
+# 系统架构
+
+STATUS = PLACEHOLDER / CONTENT_PENDING
+
+系统架构的占位入口。

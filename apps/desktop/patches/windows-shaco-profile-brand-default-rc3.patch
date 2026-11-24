@@ -1,0 +1,150 @@
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index d8a476a..cdb895a 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -704,7 +704,7 @@ async function main(): Promise<void> {
+     startup ??= (async () => {
+       await navigateMain(applicationUrl)
+       await backend.start(async () => {
+-        await Promise.all([manager.applyRelease(), prepareHostEnvironment()])
++        await Promise.all([manager.applyRelease(windowsShell ? WINDOWS_SHELL_PRODUCT_NAME : undefined), prepareHostEnvironment()])
+       })
+       if (backend.host !== undefined) await openInitialWindow()
+       if (backend.host !== undefined) updateJournal?.action('workspace-ready')
+diff --git a/apps/desktop/src/project-manager.ts b/apps/desktop/src/project-manager.ts
+index 9e96b91..2e962aa 100644
+--- a/apps/desktop/src/project-manager.ts
++++ b/apps/desktop/src/project-manager.ts
+@@ -22,7 +22,7 @@ import {
+ import type { DesktopPaths } from './paths.ts'
+ import type { DesktopRelease } from './release.ts'
+ import { readDesktopRuntime } from './runtime-tree.ts'
+-import { initProfile, removeLinkProjections, sanitizeProfile } from '@deepseek-ai/dsh-app-boot'
++import { initProfile, PROFILE_PATCH_FILENAME, removeLinkProjections, sanitizeProfile } from '@deepseek-ai/dsh-app-boot'
+ import { PROFILE_TEMPLATES, type ProfileTemplate } from '@deepseek-ai/dsh-official-bundles'
+ 
+ const PROJECT_NAME = '@deepseek-ai/dsh-desktop-runtime'
+@@ -78,13 +78,14 @@ export class DesktopProjectManager {
+ 
+   /**
+    * Load application metadata and prepare the external plugin profile without installing packages.
++   * @param shacoBrandName - Brand to configure for a newly created Shaco profile.
+    */
+-  async applyRelease(): Promise<void> {
++  async applyRelease(shacoBrandName?: string): Promise<void> {
+     await this.withLock(() => {
+       // Validation only: an unreadable or mismatched runtime descriptor stops preparation before the Host starts.
+       readDesktopRuntime(this.runtime.dsh)
+       migrateProfileSettings(this.paths.profile)
+-      createPluginProfile(this.paths.profile)
++      createPluginProfile(this.paths.profile, shacoBrandName)
+       removeLinkProjections(this.paths.profile)
+     })
+   }
+@@ -169,7 +170,17 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
+   writeFileSync(join(projectDir, 'pnpm-workspace.yaml'), workspaceFile(), { mode: 0o600 })
+ }
+ 
+-/** Create the first external plugin profile without running a package manager. */
+-export function createPluginProfile(projectDir: string): void {
++/**
++ * Create the first external plugin profile without running a package manager.
++ * @param projectDir - Desktop plugin profile directory.
++ * @param shacoBrandName - Optional brand configuration for a fresh Shaco profile.
++ */
++export function createPluginProfile(projectDir: string, shacoBrandName?: string): void {
++  const patch = join(projectDir, PROFILE_PATCH_FILENAME)
++  if (shacoBrandName !== undefined && !existsSync(join(projectDir, 'package.json')) && !existsSync(patch)) {
++    mkdirSync(projectDir, { recursive: true, mode: 0o700 })
++    writeFileSync(patch, `- id: harness-ui-customization\n  name: '@shaco-forge/harness-ui-customization'\n  config:\n    brandName: ${JSON.stringify(shacoBrandName)}\n`,
++      { flag: 'wx', mode: 0o600 })
++  }
+   initProfile(projectDir, WEB_PROFILE.bundles)
+ }
+diff --git b/apps/desktop/tests/profile-brand-default.spec.ts b/apps/desktop/tests/profile-brand-default.spec.ts
+new file mode 100644
+index 0000000..46d1b51
+--- /dev/null
++++ b/apps/desktop/tests/profile-brand-default.spec.ts
+@@ -0,0 +1,81 @@
++import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
++import { tmpdir } from 'node:os'
++import { dirname, join } from 'node:path'
++import { fileURLToPath } from 'node:url'
++import { composeEntries, loadProfileDirectory, PROFILE_PATCH_FILENAME } from '@deepseek-ai/dsh-app-boot'
++import { afterEach, beforeEach, expect, it } from 'vitest'
++import { createPluginProfile } from '../src/project-manager.ts'
++
++const plugin = '@shaco-forge/harness-ui-customization'
++const id = 'harness-ui-customization'
++const brand = 'Shaco Forge'
++const installAnchor = fileURLToPath(new URL('../../cli/package.json', import.meta.url))
++let temp: string
++let home: string
++let profile: string
++
++beforeEach(() => {
++  temp = realpathSync(tmpdir())
++  home = mkdtempSync(join(temp, 'dsh-desktop-brand-'))
++  profile = join(home, 'desktop')
++})
++
++afterEach(() => {
++  const directory = realpathSync(home)
++  if (dirname(directory) !== temp) throw new Error('Unexpected test fixture directory')
++  rmSync(directory, { recursive: true })
++})
++
++it('writes the brand once when initializing a Shaco profile', () => {
++  const patch = join(profile, PROFILE_PATCH_FILENAME)
++  createPluginProfile(profile, brand)
++  const configured = loadProfileDirectory('dsh desktop', profile, installAnchor)
++  expect(configured.patches).toEqual([{ id, name: plugin, config: { brandName: brand } }])
++  const previous = readFileSync(patch)
++  utimesSync(patch, new Date(2020, 0, 1), new Date(2020, 0, 1))
++  const mtime = statSync(patch).mtimeMs
++  createPluginProfile(profile, brand)
++  expect(readFileSync(patch)).toEqual(previous)
++  expect(statSync(patch).mtimeMs).toBe(mtime)
++})
++
++it.each(['[]\n', '- id: harness-ui-customization\n  config:\n    brandName: My Workspace\n'])(
++  'preserves a user-owned patch when creating the other profile files', (body) => {
++    const patch = join(profile, PROFILE_PATCH_FILENAME)
++    mkdirSync(profile)
++    writeFileSync(patch, body)
++    createPluginProfile(profile, brand)
++    expect(readFileSync(patch, 'utf8')).toBe(body)
++  },
++)
++
++it('uses RC3 defaults for existing and unbranded profiles', () => {
++  createPluginProfile(profile)
++  expect(loadProfileDirectory('dsh desktop', profile, installAnchor).patches).toEqual([])
++  const before = readFileSync(join(profile, PROFILE_PATCH_FILENAME))
++  createPluginProfile(profile, brand)
++  expect(readFileSync(join(profile, PROFILE_PATCH_FILENAME))).toEqual(before)
++})
++
++it('applies the brand only when the bundle is enabled in the native profile composition', () => {
++  createPluginProfile(profile, brand)
++  const pluginDir = join(profile, 'node_modules', plugin)
++  mkdirSync(pluginDir, { recursive: true })
++  writeFileSync(join(pluginDir, 'package.json'), JSON.stringify({ name: plugin, dsh: { bundle: { patch: './cordis.patch.yml' } } }))
++  writeFileSync(join(pluginDir, 'cordis.patch.yml'), `- insert:\n    - id: ${id}\n      name: '${plugin}'\n`)
++  const manifestPath = join(profile, 'package.json')
++  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dsh: { profile: { bundles: string[] } } }
++  for (const enabled of [true, false, true]) {
++    const bundles = manifest.dsh.profile.bundles.filter(name => name !== plugin)
++    if (enabled) bundles.push(plugin)
++    manifest.dsh.profile.bundles = bundles
++    writeFileSync(manifestPath, JSON.stringify(manifest))
++    createPluginProfile(profile, brand)
++    const loaded = loadProfileDirectory('dsh desktop', profile, installAnchor)
++    const rows = composeEntries([...loaded.layers.map(layer => layer.patches), loaded.patches], () => {})
++    const entry = rows.find(row => row.id === id)
++    if (enabled) expect(entry).toMatchObject({ id, name: plugin, config: { brandName: brand } })
++    else expect(entry).toBeUndefined()
++    expect(loaded.patches).toEqual([{ id, name: plugin, config: { brandName: brand } }])
++  }
++})

@@ -1,0 +1,103 @@
+diff --git a/packages/client/ui-settings-account/src/client/AccountMenu.tsx b/packages/client/ui-settings-account/src/client/AccountMenu.tsx
+index 9006479..b236905 100644
+--- a/packages/client/ui-settings-account/src/client/AccountMenu.tsx
++++ b/packages/client/ui-settings-account/src/client/AccountMenu.tsx
+@@ -60,8 +60,13 @@ export function AccountMenu({
+     {!hideAccountUi && <div className={css.notifications} hidden={!wide}>{renderSlot('settings.launcher.notifications', {
+       active: showAccountIdentity && !account.desktopOnboardingVisible && !account.onboarding, openAccount,
+     })}</div>}
+-    <Menu open={open} side="top" portal autoFocus className={css.anchor} listClassName={showAccountIdentity ? undefined : css.signedOutMenu}
+-      anchor={<button ref={trigger} type="button" className={css.trigger} data-collapsed={!wide} data-signed-out={!showAccountIdentity} aria-label={t(hideAccountUi ? 'more' : 'menu')}
++    {hideAccountUi ? <button type="button" className={css.trigger} data-collapsed={!wide} data-signed-out="true"
++      aria-label={t('settings')} aria-haspopup="dialog" aria-expanded={settingsOpen} aria-keyshortcuts={settingsShortcut?.aria}
++      onClick={event => { event.currentTarget.focus(); openSettings() }}>
++      <IconSettingsOutlineMedium size={16} />
++      {wide && <span className={css.label}>{t('settings')}</span>}
++    </button> : <Menu open={open} side="top" portal autoFocus className={css.anchor} listClassName={showAccountIdentity ? undefined : css.signedOutMenu}
++      anchor={<button ref={trigger} type="button" className={css.trigger} data-collapsed={!wide} data-signed-out={!showAccountIdentity} aria-label={t('menu')}
+         aria-haspopup="menu" aria-expanded={open} onClick={() => { setOpen(value => !value) }}>
+         {showAccountIdentity
+           ? <span className={css.avatar} data-avatar-status={account.avatar?.status}>
+@@ -74,16 +79,16 @@ export function AccountMenu({
+         { id: 'settings', label: t('settings'), icon: <IconSettingsOutlineMedium size={16} />,
+           ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },
+         { id: 'contact', label: t('contactUs'), icon: <IconPaperPlaneOutlineMedium size={16} /> },
+-        ...(hideAccountUi ? [] : showAccountIdentity ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]
++        ...(showAccountIdentity ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]
+           : [{ id: 'signin', label: t('signIn'), icon: <IconUserOutlineMedium size={16} /> }]),
+       ]}
+       onClose={() => { setOpen(false) }}
+       onSelect={(id) => {
+         if (id === 'settings') { setOpen(false); trigger.current?.focus(); openSettings() }
+         else if (id === 'contact') { setOpen(false); contactUs() }
+-        else if (!hideAccountUi && id === 'signin') beginSignIn()
++        else if (id === 'signin') beginSignIn()
+         else if (showAccountIdentity && id === 'signout') void requestSignOut()
+-      }} />
++      }} />}
+     {!hideAccountUi && account.loginVisible && !account.onboarding && <SignInDialog account={account} colorScheme={colorScheme}
+       start={start} cancel={cancel} t={t}
+       close={() => { showLogin(false) }} useApiKey={() => { showLogin(false); openOnboarding('deepseek-official') }} />}
+diff --git a/packages/client/ui-settings-account/tests/account.client.spec.tsx b/packages/client/ui-settings-account/tests/account.client.spec.tsx
+index 6d05a8f..d878e00 100644
+--- a/packages/client/ui-settings-account/tests/account.client.spec.tsx
++++ b/packages/client/ui-settings-account/tests/account.client.spec.tsx
+@@ -203,7 +203,11 @@ it.each([en, zh])('offers settings, contact and sign-in from the signed-out acco
+   expect(operations.contactUs).toHaveBeenCalledOnce()
+ })
+ 
+-it.each(['signed-out', 'credential-stored'] as const)('keeps Windows settings and feedback without account UI when %s', async (status) => {
++it.each([
++  ['signed-out', true],
++  ['credential-stored', true],
++  ['signed-out', false],
++] as const)('opens Windows settings directly when %s and wide=%s', async (status, wide) => {
+   const { AccountMenu } = await import('../src/client/AccountMenu.tsx')
+   const operations = operationsOf({ status, attempt: null }, {
+     profile: { status: 'ready', value: { id: null, name: 'Existing account', contact: null } },
+@@ -213,30 +217,32 @@ it.each(['signed-out', 'credential-stored'] as const)('keeps Windows settings an
+   const authFailure = vi.fn<(listener: () => void) => () => void>(() => () => {})
+   const renderSlot = vi.fn(() => null)
+   render(<AccountMenu {...({} as GlobalStandardProps)} {...operations} renderSlot={renderSlot}
+-    hideAccountUi wide settingsOpen={false} settingsShortcut={{ keys: ['Ctrl', ','], aria: 'Control+,' }}
++    hideAccountUi wide={wide} settingsOpen={false} settingsShortcut={{ keys: ['Ctrl', ','], aria: 'Control+,' }}
+     useAccount={select => select({ ...operations.hooks.account.getSnapshot(), loginVisible: true })}
+     useTheme={select => select(operations.hooks.theme.getSnapshot())}
+     subscribeSessionExpired={expiry} subscribeModelSignInRequired={authFailure}
+-    openSettings={openSettings} openOnboarding={vi.fn()} t={key => en[key as AccountKey]} />)
++    openSettings={openSettings} openOnboarding={vi.fn()} t={key => zh[key as AccountKey]} />)
+ 
+   expect(screen.queryByText('Existing account')).toBeNull()
+   expect(screen.queryByRole('dialog')).toBeNull()
+   expect(renderSlot).not.toHaveBeenCalled()
+-  const trigger = screen.getByRole('button', { name: en.more })
+-  fireEvent.click(trigger)
+-  expect(screen.getAllByRole('menuitem')).toHaveLength(2)
+-  const settings = screen.getByRole('menuitem', { name: new RegExp(en.settings, 'u') })
++  expect(screen.queryByRole('button', { name: zh.more })).toBeNull()
++  const settings = screen.getByRole('button', { name: zh.settings })
++  expect(settings.textContent).toBe(wide ? zh.settings : '')
++  expect(settings.querySelector('svg')).not.toBeNull()
++  expect(settings.getAttribute('aria-haspopup')).toBe('dialog')
+   expect(settings.getAttribute('aria-keyshortcuts')).toBe('Control+,')
+   fireEvent.click(settings)
+   expect(openSettings).toHaveBeenCalledExactlyOnceWith()
+-  fireEvent.click(trigger)
+-  fireEvent.click(screen.getByRole('menuitem', { name: en.contactUs }))
+-  expect(operations.contactUs).toHaveBeenCalledOnce()
++  expect(document.activeElement).toBe(settings)
++  expect(screen.queryByRole('menu')).toBeNull()
++  expect(screen.queryByText(zh.contactUs)).toBeNull()
++  expect(operations.contactUs).not.toHaveBeenCalled()
+   act(() => { expiry.mock.calls[0]![0](); authFailure.mock.calls[0]![0]() })
+-  expect(screen.getByText(en.modelCredentialsExpired)).toBeTruthy()
+-  expect(screen.getByText(en.modelCredentialsUnavailable)).toBeTruthy()
+-  expect(screen.queryByText(en.modelSignInRequired)).toBeNull()
+-  expect(screen.queryByText(en.sessionExpired)).toBeNull()
++  expect(screen.getByText(zh.modelCredentialsExpired)).toBeTruthy()
++  expect(screen.getByText(zh.modelCredentialsUnavailable)).toBeTruthy()
++  expect(screen.queryByText(zh.modelSignInRequired)).toBeNull()
++  expect(screen.queryByText(zh.sessionExpired)).toBeNull()
+ })
+ 
+ it('registers only the settings launcher on Shaco Windows and leaves account quota to the Chat fallback', async () => {

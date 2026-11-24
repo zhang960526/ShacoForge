@@ -1,0 +1,87 @@
+diff --git a/packages/api/workspace-controller/src/default-directory.ts b/packages/api/workspace-controller/src/default-directory.ts
+index b15fea8..2ea76e2 100644
+--- a/packages/api/workspace-controller/src/default-directory.ts
++++ b/packages/api/workspace-controller/src/default-directory.ts
+@@ -52,14 +52,22 @@ export async function defaultWorkspaceDirectory(
+           '-e', 'POSIX path of (path to documents folder from user domain without folder creation)',
+         ], signal, 'hidden'))
+         break
+-      case 'win32':
+-        ({ stdout } = await run('powershell.exe', [
++      case 'win32': {
++        const systemRoot = process.env.SystemRoot || process.env.WINDIR
++        const root = win32.parse(systemRoot ?? '').root
++        if (!systemRoot || !win32.isAbsolute(systemRoot) || root === '\\' || root === '/') {
++          throw new Error('Windows system directory is unavailable')
++        }
++        const powerShell = win32.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
++        const result = await run(powerShell, [
+           '-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
+           '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); '
+           + '[Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments, '
+           + '[Environment+SpecialFolderOption]::DoNotVerify)',
+-        ], signal, 'hidden'))
++        ], signal, 'hidden')
++        stdout = result.stdout
+         break
++      }
+       case 'linux':
+         ({ stdout } = await run('xdg-user-dir', ['DOCUMENTS'], signal, 'hidden'))
+         break
+diff --git a/packages/api/workspace-controller/tests/default-directory.host.spec.ts b/packages/api/workspace-controller/tests/default-directory.host.spec.ts
+index c382f41..1eb25df 100644
+--- a/packages/api/workspace-controller/tests/default-directory.host.spec.ts
++++ b/packages/api/workspace-controller/tests/default-directory.host.spec.ts
+@@ -1,11 +1,12 @@
+-import { describe, expect, it, vi } from 'vitest'
++import { afterEach, describe, expect, it, vi } from 'vitest'
+ import type { NativeCommandRunner } from '@deepseek-ai/dsh-native-command'
+ import { defaultWorkspaceDirectory, validateDocumentsDirectory } from '../src/default-directory.ts'
+ 
+ describe('system Documents directory', () => {
++  afterEach(() => { vi.unstubAllEnvs() })
++
+   it.each([
+     ['darwin', '/Users/a/文档/\n', '/Users/a/文档/deepseek-harness/default-workspace', 'osascript'],
+-    ['win32', 'D:\\Redirected Documents\r\n', 'D:\\Redirected Documents\\deepseek-harness\\default-workspace', 'powershell.exe'],
+     ['linux', '/home/a/My Documents\n', '/home/a/My Documents/deepseek-harness/default-workspace', 'xdg-user-dir'],
+   ] as const)('uses the %s account directory and preserves spaces and Unicode', async (platform, stdout, path, command) => {
+     const run = vi.fn<NativeCommandRunner>(async () => ({ stdout, stderr: '' }))
+@@ -14,6 +15,37 @@ describe('system Documents directory', () => {
+     expect(run).toHaveBeenCalledWith(command, expect.any(Array), signal, 'hidden')
+   })
+ 
++  it.each(['SystemRoot', 'WINDIR'])('uses absolute system PowerShell from %s even with an empty PATH', async (variable) => {
++    vi.stubEnv('Path', '')
++    vi.stubEnv('SystemRoot', '')
++    vi.stubEnv('WINDIR', '')
++    vi.stubEnv(variable, 'S:\\Windows')
++    const run = vi.fn<NativeCommandRunner>(async () => ({ stdout: 'D:\\重定向 Documents\r\n', stderr: '' }))
++    const signal = new AbortController().signal
++    await expect(defaultWorkspaceDirectory(undefined, signal, { platform: 'win32', run }))
++      .resolves.toBe('D:\\重定向 Documents\\deepseek-harness\\default-workspace')
++    expect(run).toHaveBeenCalledExactlyOnceWith(
++      'S:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe', expect.any(Array), signal, 'hidden',
++    )
++  })
++
++  it('reports missing Windows PowerShell instead of falling back to PATH', async () => {
++    vi.stubEnv('SystemRoot', 'C:\\Windows')
++    const run = vi.fn<NativeCommandRunner>(async () => { throw new Error('PowerShell unavailable') })
++    await expect(defaultWorkspaceDirectory(undefined, new AbortController().signal, { platform: 'win32', run }))
++      .rejects.toThrow('PowerShell unavailable')
++    expect(run).toHaveBeenCalledOnce()
++  })
++
++  it.each(['', 'relative', '\\Windows'])('rejects an indeterminate Windows system directory %j', async (root) => {
++    vi.stubEnv('SystemRoot', root)
++    vi.stubEnv('WINDIR', '')
++    const run = vi.fn<NativeCommandRunner>()
++    await expect(defaultWorkspaceDirectory(undefined, new AbortController().signal, { platform: 'win32', run }))
++      .rejects.toThrow('Windows system directory is unavailable')
++    expect(run).not.toHaveBeenCalled()
++  })
++
+   it('uses the configured directory without a system lookup', async () => {
+     const run = vi.fn<NativeCommandRunner>()
+     await expect(defaultWorkspaceDirectory('/documents', new AbortController().signal, { platform: 'linux', run }))

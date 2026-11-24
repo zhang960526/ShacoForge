@@ -1,0 +1,328 @@
+diff --git a/apps/desktop/electron-builder.config.d.mts b/apps/desktop/electron-builder.config.d.mts
+index 2973a6e..108185e 100644
+--- a/apps/desktop/electron-builder.config.d.mts
++++ b/apps/desktop/electron-builder.config.d.mts
+@@ -5,7 +5,7 @@ export interface DesktopElectronBuilderConfig {
+   readonly appId: string
+   readonly copyright: string
+   readonly artifactName: string
+-  readonly protocols: readonly [{ readonly name: 'DeepSeek Harness'; readonly schemes: readonly ['dsh'] }]
++  readonly protocols: readonly [] | readonly [{ readonly name: 'DeepSeek Harness'; readonly schemes: readonly ['dsh'] }]
+   readonly directories: {
+     readonly output: string
+   }
+@@ -19,7 +19,7 @@ export interface DesktopElectronBuilderConfig {
+   readonly extraResources: readonly [
+     { readonly from: string, readonly to: 'runtime' },
+     { readonly from: string, readonly to: 'icon.png' },
+-    ...{ readonly from: string, readonly to: 'tray.ico' }[],
++    ...{ readonly from: string, readonly to: 'icon.ico' }[],
+   ]
+   readonly mac: {
+     readonly extendInfo: {
+diff --git a/apps/desktop/scripts/desktop-package-environment.mjs b/apps/desktop/scripts/desktop-package-environment.mjs
+index 83e9dbb..f60e7b2 100644
+--- a/apps/desktop/scripts/desktop-package-environment.mjs
++++ b/apps/desktop/scripts/desktop-package-environment.mjs
+@@ -121,7 +121,7 @@ export function validateDesktopPackageEnvironment(environment, target, options =
+   resolveDesktopTargetBuildPaths(environment, target.platform, target.arch)
+   resolveDesktopAppId(environment)
+   resolveNpmRegistry(environment)
+-  if (target.platform !== 'darwin' || !options.unsigned) resolveDesktopPolicyEnvironment(environment)
++  if (!options.unsigned) resolveDesktopPolicyEnvironment(environment)
+   if (target.platform === 'darwin') resolveMacOSPackageSettings(environment)
+   else resolveWindowsPackageSettings(environment)
+   if (options.unsigned) return
+diff --git a/apps/desktop/scripts/dev.ts b/apps/desktop/scripts/dev.ts
+index 37515c2..4ef5a70 100644
+--- a/apps/desktop/scripts/dev.ts
++++ b/apps/desktop/scripts/dev.ts
+@@ -63,11 +63,15 @@ async function launchElectron(): Promise<void> {
+   const mainPort = debugPort('DSH_DESKTOP_MAIN_INSPECT_PORT', 9229)
+   const rendererPort = debugPort('DSH_DESKTOP_RENDERER_DEBUG_PORT', 9222)
+   const hostPort = debugPort('DSH_DESKTOP_HOST_INSPECT_PORT', 9230)
+-  const home = resolve(process.env.DSH_HOME ?? join(DEVELOPMENT_ROOT, 'home'))
+-  const userData = resolve(process.env.DSH_DESKTOP_USER_DATA_DIR ?? join(DEVELOPMENT_ROOT, 'electron-user-data'))
++  const windowsRoot = join(DEVELOPMENT_ROOT, 'shaco-forge')
++  const home = process.platform === 'win32' ? join(windowsRoot, 'harness')
++    : resolve(process.env.DSH_HOME ?? join(DEVELOPMENT_ROOT, 'home'))
++  const userData = process.platform === 'win32' ? join(windowsRoot, 'electron')
++    : resolve(process.env.DSH_DESKTOP_USER_DATA_DIR ?? join(DEVELOPMENT_ROOT, 'electron-user-data'))
+   const environment: NodeJS.ProcessEnv = {
+     ...process.env,
+     DSH_HOME: home,
++    ...(process.platform === 'win32' ? { DSH_AGENTS_HOME: join(windowsRoot, 'agents'), DSH_DESKTOP_USER_DATA_DIR: userData } : {}),
+     DSH_DESKTOP_PRIMARY_RUNTIME_DIR: process.env.DSH_DESKTOP_PRIMARY_RUNTIME_DIR ?? developmentRuntimeDirectory(),
+     DSH_DESKTOP_HOST_INSPECT_PORT: String(hostPort),
+     DSH_DESKTOP_OPEN_DEVTOOLS: process.env.DSH_DESKTOP_OPEN_DEVTOOLS ?? '1',
+diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
+index d5522e3..006b5cc 100644
+--- a/apps/desktop/scripts/electron-builder-config.mjs
++++ b/apps/desktop/scripts/electron-builder-config.mjs
+@@ -66,7 +66,13 @@ export function createElectronBuilderConfig(
+   if (skipNotarization && (unsigned || resolvedPlatform !== 'darwin')) throw new Error('Skipping notarization requires a signed macOS build')
+   const packagesMacOS = targetPlatform === 'darwin' || (targetPlatform === undefined && hostPlatform === 'darwin')
+   const packagesWindows = resolvedPlatform === 'win32'
+-  const policy = packagesMacOS && unsigned ? undefined : resolveDesktopPolicyEnvironment(env)
++  if (packagesWindows && (appId.length > 128 || /^com\.deepseek(?:\.|$)/iu.test(appId))) {
++    throw new Error('Shaco Forge requires a distinct Windows application ID')
++  }
++  if (packagesWindows && !unsigned) {
++    throw new Error('Shaco Forge Windows Shell candidate supports unsigned directory builds only')
++  }
++  const policy = (packagesMacOS || packagesWindows) && unsigned ? undefined : resolveDesktopPolicyEnvironment(env)
+   if (resolvedPlatform === 'win32') installWindowsDirectoryInstaller()
+   const macOSSigning = packagesMacOS && !unsigned ? resolveMacOSSigningEnvironment(env) : undefined
+   if (packagesMacOS && !unsigned && !skipNotarization) resolveMacOSNotarizationEnvironment(env)
+@@ -108,19 +114,20 @@ export function createElectronBuilderConfig(
+   const packaged = resolveDesktopBuildCommit(env)
+   return {
+     appId,
+-    protocols: [{ name: 'DeepSeek Harness', schemes: ['dsh'] }],
++    protocols: packagesWindows ? [] : [{ name: 'DeepSeek Harness', schemes: ['dsh'] }],
+     extraMetadata: {
+       dshDesktopAppId: appId,
++      ...(packagesWindows ? { name: 'shaco-forge-desktop' } : {}),
+       dshDesktopUpdateChannel: update?.channel ?? 'nightly',
+       ...(policy === undefined ? {} : { dshMandatoryUpdatePolicy: policy }),
+       ...buildVersion === productVersion ? {} : { version: buildVersion },
+       ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },
+     },
+-    productName: 'DeepSeek Harness',
++    productName: packagesWindows ? 'Shaco Forge' : 'DeepSeek Harness',
+     // The default copyright uses author.name; this line names the product instead.
+     copyright: `Copyright © ${new Date().getFullYear()} \${productName}`,
+     // Unsigned builds carry their own suffix so a shared file can never pass for a release artifact.
+-    artifactName: `deepseek-harness-\${version}-\${os}-\${arch}${output.suffix}.\${ext}`,
++    artifactName: `${packagesWindows ? 'shaco-forge' : 'deepseek-harness'}-\${version}-\${os}-\${arch}${output.suffix}.\${ext}`,
+     directories: { output: output.directory },
+     asar: true,
+     electronDist: buildPaths.electron,
+@@ -159,9 +166,8 @@ export function createElectronBuilderConfig(
+     asarUnpack: unpack,
+     extraResources: [
+       { from: buildPaths.runtime, to: 'runtime' },
+-      { from: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)), to: 'icon.png' },
+-      // Windows tray bitmaps; macOS keeps the Dock and ships no menu bar icon.
+-      ...(packagesWindows ? [{ from: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)), to: 'tray.ico' }] : []),
++      { from: fileURLToPath(new URL(packagesWindows ? '../resources/shaco-app.png' : '../resources/icon-windows.png', import.meta.url)), to: 'icon.png' },
++      ...(packagesWindows ? [{ from: fileURLToPath(new URL('../resources/shaco-app.ico', import.meta.url)), to: 'icon.ico' }] : []),
+     ],
+     mac: {
+       icon: fileURLToPath(new URL('../resources/icon-macos.png', import.meta.url)),
+@@ -245,14 +251,14 @@ export function createElectronBuilderConfig(
+       )
+     },
+     win: {
+-      icon: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)),
++      icon: fileURLToPath(new URL(packagesWindows ? '../resources/shaco-app.ico' : '../resources/icon-windows.png', import.meta.url)),
+       forceCodeSigning: !unsigned,
+       signtoolOptions: {
+         sign: windowsSigner,
+         publisherName: windowsSigner === undefined ? undefined : resolveWindowsUpdatePublisher(env.DSH_DESKTOP_WINDOWS_CER_FILE),
+         signingHashAlgorithms: ['sha256'],
+       },
+-      target: ['nsis'],
++      target: packagesWindows ? ['dir'] : ['nsis'],
+     },
+     linux: {
+       category: 'Development',
+diff --git a/apps/desktop/src/locale.ts b/apps/desktop/src/locale.ts
+index 3e2db64..a5390d6 100644
+--- a/apps/desktop/src/locale.ts
++++ b/apps/desktop/src/locale.ts
+@@ -1547,6 +1547,22 @@ export const pt = {
+ 
+ const dictionaries = { en, zh, ja, es, fr, de, ru, pt }
+ 
++export const WINDOWS_SHELL_PRODUCT_NAME = 'Shaco Forge'
++
++function shellMessages(messages: DesktopMessages): DesktopMessages {
++  if (process.platform !== 'win32') return messages
++  const brand = (message: string): string => message.replace('DeepSeek Harness', WINDOWS_SHELL_PRODUCT_NAME)
++  return {
++    ...messages,
++    aboutMenu: brand(messages.aboutMenu),
++    aboutProduct: WINDOWS_SHELL_PRODUCT_NAME,
++    openApplication: brand(messages.openApplication),
++    quitApplication: brand(messages.quitApplication),
++    quitTitle: brand(messages.quitTitle),
++    welcomeTitle: WINDOWS_SHELL_PRODUCT_NAME,
++  }
++}
++
+ /** Locale payload exposed to the Desktop-owned renderer. */
+ export interface DesktopLocale {
+   readonly id: 'en' | 'zh-CN' | 'ja' | 'es' | 'fr' | 'de' | 'ru' | 'pt'
+@@ -1558,9 +1574,9 @@ export function resolveDesktopLocale(locale: string): DesktopLocale {
+   const primary = locale.toLowerCase().split('-')[0]
+   if (primary !== undefined && Object.hasOwn(dictionaries, primary)) {
+     const id = primary as keyof typeof dictionaries
+-    return { id: id === 'zh' ? 'zh-CN' : id, messages: dictionaries[id] }
++    return { id: id === 'zh' ? 'zh-CN' : id, messages: shellMessages(dictionaries[id]) }
+   }
+-  return { id: 'en', messages: en }
++  return { id: 'en', messages: shellMessages(en) }
+ }
+ 
+ /**
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 8f9cd82..d8a476a 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -7,6 +7,7 @@ import { DesktopUpdateSettings } from './update-settings.ts'
+ import { isDesktopUpdateChannel } from './settings-file.ts'
+ import type { ProductEventMap, ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/types'
+ import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
++import { mkdirSync } from 'node:fs'
+ import { access, readFile, writeFile } from 'node:fs/promises'
+ import { join } from 'node:path'
+ import { fileURLToPath } from 'node:url'
+@@ -36,7 +37,7 @@ import { installMicrophonePermissions } from './microphone-permissions.ts'
+ import { DesktopBackendController } from './backend-controller.ts'
+ import { DESKTOP_IPC, SCHEME, assertDesktopSender, type DesktopUpdateState } from './ipc.ts'
+ import { readDeviceInfo } from './device-info.ts'
+-import { desktopUpdateReadyConfirmation, formatDesktopMessage, resolveDesktopLocale, resolveDesktopStartupLocale } from './locale.ts'
++import { WINDOWS_SHELL_PRODUCT_NAME, desktopUpdateReadyConfirmation, formatDesktopMessage, resolveDesktopLocale, resolveDesktopStartupLocale } from './locale.ts'
+ import type { DesktopMessages } from './locale.ts'
+ import { claimDesktopSingleInstance } from './single-instance.ts'
+ import { desktopUpdateChannel } from './update-channel.ts'
+@@ -72,6 +73,25 @@ import { DesktopQuitConfirmation } from './quit-confirmation.ts'
+ import { DesktopTray } from './tray.ts'
+ import { DesktopBackgroundNotice } from './background-notice.ts'
+ 
++const windowsShell = process.platform === 'win32'
++if (windowsShell) {
++  const root = app.isPackaged ? join(app.getPath('appData'), WINDOWS_SHELL_PRODUCT_NAME)
++    : join(app.getAppPath(), '.desktop-build', 'development', 'shaco-forge')
++  const userData = join(root, 'electron')
++  mkdirSync(userData, { recursive: true })
++  app.setName(WINDOWS_SHELL_PRODUCT_NAME)
++  app.setPath('userData', userData)
++  app.setPath('sessionData', userData)
++  process.env.DSH_HOME = join(root, 'harness')
++  process.env.DSH_AGENTS_HOME = join(root, 'agents')
++  if (!app.isPackaged) process.env.DSH_DESKTOP_USER_DATA_DIR = userData
++}
++
++function windowsShellIconPath(): string {
++  return app.isPackaged ? join(process.resourcesPath, 'icon.ico')
++    : join(app.getAppPath(), 'resources', 'shaco-app.ico')
++}
++
+ let focusPrimaryWindow = (): void => {}
+ let stopForRecovery = async (): Promise<void> => { await stopOperationReports() }
+ let shuttingDown = false
+@@ -268,7 +288,9 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
+     minWidth: 520,
+     minHeight: 600,
+     show,
+-    ...(process.platform === 'win32' && primary ? {
++    ...(windowsShell && primary ? {
++      title: WINDOWS_SHELL_PRODUCT_NAME,
++      icon: windowsShellIconPath(),
+       backgroundColor: chromeFallbackFill(),
+       titleBarStyle: 'hidden' as const,
+       titleBarOverlay: { height: WINDOWS_TITLEBAR_HEIGHT, color: chromeFallbackFill(),
+@@ -295,6 +317,7 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
+       devTools: true,
+     },
+   })
++  if (windowsShell && primary) window.on('page-title-updated', event => { event.preventDefault() })
+   window.webContents.setWindowOpenHandler(({ url }) => {
+     if (['http:', 'https:'].includes(new URL(url).protocol)) void shell.openExternal(url)
+     return { action: 'deny' }
+@@ -695,6 +718,15 @@ async function main(): Promise<void> {
+   }
+ 
+   const manifest: unknown = JSON.parse(await readFile(join(app.getAppPath(), 'package.json'), 'utf8'))
++  if (windowsShell && app.isPackaged) {
++    const appId = typeof manifest === 'object' && manifest !== null && 'dshDesktopAppId' in manifest
++      ? manifest.dshDesktopAppId : undefined
++    if (typeof appId !== 'string' || !/^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/u.test(appId)
++      || appId.length > 128 || /^com\.deepseek(?:\.|$)/iu.test(appId)) {
++      throw new Error('Shaco Forge requires a distinct Windows application ID')
++    }
++    app.setAppUserModelId(appId)
++  }
+   const packagedChannel = desktopUpdateChannel(manifest)
+   const channelSettings = new DesktopUpdateSettings(app.getPath('userData'), packagedChannel)
+   const initialChannel = await channelSettings.load()
+@@ -1155,10 +1187,10 @@ async function main(): Promise<void> {
+     updates.dispose()
+   })
+ 
+-  const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
++  const applicationIconPath = development ? join(app.getAppPath(), 'resources', windowsShell ? 'shaco-app.png' : 'icon-windows.png')
+     : join(process.resourcesPath, 'icon.png')
+   app.setAboutPanelOptions({
+-    applicationName: 'DeepSeek Harness',
++    applicationName: windowsShell ? WINDOWS_SHELL_PRODUCT_NAME : 'DeepSeek Harness',
+     applicationVersion: app.getVersion(),
+     // The release has no separate build number; omit Electron's bundle version.
+     version: '',
+@@ -1167,7 +1199,6 @@ async function main(): Promise<void> {
+   })
+   // A custom application menu replaces Electron's default menu, so macOS needs
+   // its standard menus and application hide commands declared explicitly.
+-  // Keep app.name stable: Electron derives its default userData directory from it.
+   const darwin = process.platform === 'darwin'
+   // A copy of Electron 44's macOS Edit menu that binds Paste and Match Style to Shift+Command+V
+   // (#7782) and keeps Electron's Option+Shift+Command+V as a hidden alias.
+@@ -1240,7 +1271,7 @@ async function main(): Promise<void> {
+     tray?.relabel()
+   }
+   refreshApplicationMenu()
+-  const trayIconPath = development ? join(app.getAppPath(), 'resources', 'tray-windows.ico') : join(process.resourcesPath, 'tray.ico')
++  const trayIconPath = windowsShellIconPath()
+   if (process.platform === 'win32') {
+     // The tray is the way back to a hidden window; without it, relaunching the application still focuses it.
+     try {
+@@ -1431,7 +1462,7 @@ async function main(): Promise<void> {
+           return { ok: true }
+         },
+         skip: enterWorkspace,
+-      })
++      }, windowsShell ? windowsShellIconPath() : undefined)
+       const window = welcomeWindow
+       window.once('closed', () => {
+         void welcomeBackend?.account.state().then((state) => {
+@@ -1485,11 +1516,13 @@ async function main(): Promise<void> {
+     window.focus()
+   }
+ 
+-  if (app.isPackaged || process.env.DSH_DESKTOP_DEV_APP === '1') app.setAsDefaultProtocolClient('dsh')
+-  app.on('open-url', (event, url) => {
+-    event.preventDefault()
+-    if (url === 'dsh://open' || url === 'dsh://open/') focusPrimaryWindow()
+-  })
++  if (!windowsShell) {
++    if (app.isPackaged || process.env.DSH_DESKTOP_DEV_APP === '1') app.setAsDefaultProtocolClient('dsh')
++    app.on('open-url', (event, url) => {
++      event.preventDefault()
++      if (url === 'dsh://open' || url === 'dsh://open/') focusPrimaryWindow()
++    })
++  }
+ 
+   app.on('activate', (_event, hasVisibleWindows) => {
+     if (!hasVisibleWindows) focusPrimaryWindow()
+diff --git a/apps/desktop/src/welcome-window.ts b/apps/desktop/src/welcome-window.ts
+index 61fda9e..466d0d5 100644
+--- a/apps/desktop/src/welcome-window.ts
++++ b/apps/desktop/src/welcome-window.ts
+@@ -54,11 +54,13 @@ let disposeActiveHandlers: (() => void) | undefined
+  * Replaces IPC ownership immediately; the caller closes the previous native window.
+  * @param locale - shell-owned localized copy.
+  * @param operations - credential write and this-launch-only skip actions.
++ * @param icon - Windows Shell icon and native-title ownership.
+  * @returns the visible window; a failed load destroys it before rejecting.
+  */
+-export async function openWelcomeWindow(locale: DesktopLocale, operations: WelcomeOperations): Promise<BrowserWindow> {
++export async function openWelcomeWindow(locale: DesktopLocale, operations: WelcomeOperations, icon?: string): Promise<BrowserWindow> {
+   const options = welcomeWindowOptions(process.platform, locale)
+-  const window = new BrowserWindow(options)
++  const window = new BrowserWindow(icon === undefined ? options : { ...options, icon })
++  if (icon !== undefined) window.on('page-title-updated', event => { event.preventDefault() })
+   disposeActiveHandlers?.()
+   let active = true
+   const disposeHandlers = (): void => {

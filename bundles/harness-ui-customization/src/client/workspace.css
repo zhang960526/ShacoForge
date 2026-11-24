@@ -1,0 +1,96 @@
+body {
+  --dsh-font-family-text-default: Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
+    'Source Han Sans SC', 'HarmonyOS Sans SC', 'Helvetica Neue', sans-serif;
+}
+
+.shaco-brand-name {
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--dsw-font-family);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+
+/* RC3 view hooks keep these overrides inside the Workspace. */
+[data-sidebar-scrollport] nav button {
+  font-weight: 500;
+}
+
+[data-sidebar-scrollport] [data-row-key^='workspace:'] > :is([class$='_folderActive'], [class*='_folderActive ']) {
+  color: var(--dsw-alias-label-primary);
+}
+
+[data-conversation-tabs] [role='tab'] {
+  color: var(--dsw-alias-label-secondary);
+  font-weight: 400;
+}
+
+[data-conversation-tabs] [role='tab'][aria-selected='true'] {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+
+[data-conversation-tabs] [role='tab'][aria-selected='true']::after {
+  background: #343632;
+}
+
+body[data-ds-dark-theme] [data-conversation-tabs] [role='tab'][aria-selected='true']::after {
+  background: var(--dsw-alias-label-primary);
+}
+
+/* RC3 Desktop's built-in modules prefix their local class names. */
+[data-phase='hero']:has(.shaco-conversation-mark) :is([class$='_titleGroup'], [class*='_titleGroup ']) {
+  display: none;
+}
+
+header:has(> [data-conversation-header-leading]) :is([class$='_crumbCurrent'], [class*='_crumbCurrent ']) {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+}
+
+[data-composer-card] [contenteditable='true'] {
+  font-weight: 400;
+}
+
+[data-composer-card] [data-composer-placeholder] {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* Keep the native hairline without the two outer elevation shadows. */
+body [data-composer-card] {
+  box-shadow: var(--dsw-elevation-stroke);
+}
+
+[data-slot='conversation.session'] :is([class^='_markdown_'], [class$='_markdown']) :is(h1, h2, h3) {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+[data-slot='conversation.session'] :is([class$='_timeStart'], [class$='_timeEnd'], [class$='_durationNumber']) {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+body:not([data-ds-dark-theme]) [data-message-bubble] {
+  background-color: #ECEDEB;
+  color: #292B29;
+}
+
+body:not([data-ds-dark-theme]) header:has(> [data-conversation-header-leading]),
+html[data-windows-titlebar] body:not([data-ds-dark-theme]) :is([class$='_frame'], [class*='_frame '])::before {
+  background: #F1F2EF;
+}
+
+body:not([data-ds-dark-theme]) [data-sidebar-scrollport] nav > div:has(button[aria-current='page']),
+body:not([data-ds-dark-theme]) [data-sidebar-scrollport] [data-row-key^='session:'][aria-selected='true'] {
+  background-color: #E0E2DE;
+  box-shadow: inset 3px 0 #9D3827;
+}
+
+body:not([data-ds-dark-theme]) [data-composer-card] {
+  --dsw-specific-input-major: #FFFFFF;
+  --dsw-alias-label-on-color: #FFFFFF;
+  --dsw-alias-button-info-fill: #343632;
+  --dsw-alias-button-info-hover: #292B29;
+}

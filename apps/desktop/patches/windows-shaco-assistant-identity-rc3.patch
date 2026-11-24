@@ -1,0 +1,210 @@
+diff --git a/apps/desktop/tests/profile-brand-default.spec.ts b/apps/desktop/tests/profile-brand-default.spec.ts
+index 02a8a30..28719c2 100644
+--- a/apps/desktop/tests/profile-brand-default.spec.ts
++++ b/apps/desktop/tests/profile-brand-default.spec.ts
+@@ -26,13 +26,32 @@ it('loads the installation-owned brand once and retains user configuration', ()
+       installAnchor: anchor, cwd: profile, home, startedBundles: [plugin], overlays: [], telemetryDisabledEnv: undefined,
+     }
+     const source = { ...initial, layers: initial.layers.map(layer => layer.packageName !== plugin ? layer : {
+-      ...layer, patches: [...layer.patches, { insert: [{ id: 'session-log-deepseek', name: '@deepseek-ai/dsh-session-log-deepseek' }] }],
++      ...layer, patches: [...layer.patches, { insert: [
++        { id: 'session-log-deepseek', name: '@deepseek-ai/dsh-session-log-deepseek' },
++        { id: 'system-prompt', name: '@deepseek-ai/dsh-system-prompt', config: { personaPrefix: 'Coding guidance' } },
++        { id: 'harness-dev-context', name: '@deepseek-ai/dsh-harness-dev-context' },
++        { id: 'workspace-controller', name: '@deepseek-ai/dsh-api-workspace-controller', config: { documentsDirectory: 'D:\\Docs' } },
++        { id: 'preset-cordis', name: '@deepseek-ai/dsh-agent-preset', config: { plugins: [
++          { id: 'persona', config: { prefix: 'You help the user customize DeepSeek Harness itself.' } },
++          { id: 'tool-fs', config: { applyPatch: false } },
++        ] } },
++      ] }],
+     }) }
+     const logPreference = (overlays: ProfileContext['overlays']) =>
+       composeEntries([readProfilePatches('test', { ...context, overlays }, source)])
+         .find(row => row.id === 'session-log-deepseek')?.config
+     expect(logPreference([])).toEqual({ enabled: false })
+     expect(logPreference([{ id: 'session-log-deepseek', config: { enabled: true } }])).toEqual({ enabled: true })
++    const assembled = composeEntries([readProfilePatches('test', context, source)])
++    expect(assembled.find(row => row.id === 'system-prompt')?.config)
++      .toEqual({ personaPrefix: 'Coding guidance', includeHarnessIdentity: false })
++    expect(assembled.find(row => row.id === 'harness-dev-context')?.config).toEqual({ shacoDesktop: true })
++    expect(assembled.find(row => row.id === 'workspace-controller')?.config)
++      .toEqual({ documentsDirectory: 'D:\\Docs', workspaceFolderName: 'Shaco Forge' })
++    expect(assembled.find(row => row.id === 'preset-cordis')?.config).toEqual({ plugins: [
++      { id: 'persona', config: { prefix: 'You help the user customize Shaco Forge itself.' } },
++      { id: 'tool-fs', config: { applyPatch: false } },
++    ] })
+     const userPatch = `- id: ${id}\n  config:\n    brandName: Existing Brand\n`
+     writeFileSync(join(profile, PROFILE_PATCH_FILENAME), userPatch)
+     const existing = loadProfileDirectory('dsh desktop', profile, anchor)
+diff --git a/packages/api/workspace-controller/src/default-directory.ts b/packages/api/workspace-controller/src/default-directory.ts
+index 2ea76e2..f21e72f 100644
+--- a/packages/api/workspace-controller/src/default-directory.ts
++++ b/packages/api/workspace-controller/src/default-directory.ts
+@@ -32,12 +32,14 @@ export function validateDocumentsDirectory(directory: string, platform: NodeJS.P
+  * @param documentsDirectory - explicit deployment override for the system Documents directory.
+  * @param signal - caller lifetime and lookup deadline.
+  * @param internals - platform facts and native command runner.
++ * @param workspaceFolderName - Product directory under Documents.
+  * @returns the absolute candidate path.
+  */
+ export async function defaultWorkspaceDirectory(
+   documentsDirectory: string | undefined,
+   signal: AbortSignal,
+   internals: DocumentsDirectoryInternals = {},
++  workspaceFolderName = 'deepseek-harness',
+ ): Promise<string> {
+   const platform = internals.platform ?? process.platform
+   const paths = platform === 'win32' ? win32 : posix
+@@ -82,5 +84,8 @@ export async function defaultWorkspaceDirectory(
+   }
+   directory = validateDocumentsDirectory(directory, platform)
+   signal.throwIfAborted()
+-  return paths.join(directory, 'deepseek-harness', DEFAULT_WORKSPACE_DIRECTORY)
++  if (workspaceFolderName.trim() !== workspaceFolderName || !/^[\p{L}\p{N}][\p{L}\p{N} _-]*$/u.test(workspaceFolderName)) {
++    throw new Error('Default Workspace product folder must be a single directory name')
++  }
++  return paths.join(directory, workspaceFolderName, DEFAULT_WORKSPACE_DIRECTORY)
+ }
+diff --git a/packages/api/workspace-controller/src/index.ts b/packages/api/workspace-controller/src/index.ts
+index f275eb3..56a6599 100644
+--- a/packages/api/workspace-controller/src/index.ts
++++ b/packages/api/workspace-controller/src/index.ts
+@@ -37,6 +37,8 @@ export { DirectoryPickerController } from './directory-picker.ts'
+ export interface Config {
+   /** Override the system Documents directory with a fully qualified path. */
+   documentsDirectory?: string
++  /** Product directory name beneath Documents for new default Workspaces. */
++  workspaceFolderName?: string
+   /** Maximum duration of the operating system's Documents lookup. */
+   documentsLookupTimeoutMs?: number
+ }
+@@ -57,6 +59,7 @@ export class WorkspaceController extends TypertRemoteService {
+ 
+   static Config: z<Config, ResolvedConfig> = z.object({
+     documentsDirectory: z.string(),
++    workspaceFolderName: z.string(),
+     documentsLookupTimeoutMs: z.natural().min(1).default(10_000),
+   })
+ 
+@@ -105,7 +108,7 @@ export class WorkspaceController extends TypertRemoteService {
+     const workspace = await this.ctx.workspaceRegistry.initializeDefault(async () => {
+       const timeout = AbortSignal.timeout(this.config.documentsLookupTimeoutMs)
+       return await defaultWorkspaceDirectory(
+-        this.config.documentsDirectory, AbortSignal.any([signal, timeout]),
++        this.config.documentsDirectory, AbortSignal.any([signal, timeout]), undefined, this.config.workspaceFolderName,
+       )
+     })
+     return workspace === undefined ? undefined : { workspace: workspaceView(workspace) }
+diff --git a/packages/api/workspace-controller/tests/default-directory.host.spec.ts b/packages/api/workspace-controller/tests/default-directory.host.spec.ts
+index 1eb25df..69c7307 100644
+--- a/packages/api/workspace-controller/tests/default-directory.host.spec.ts
++++ b/packages/api/workspace-controller/tests/default-directory.host.spec.ts
+@@ -53,6 +53,14 @@ describe('system Documents directory', () => {
+     expect(run).not.toHaveBeenCalled()
+   })
+ 
++  it('puts the Shaco default Workspace inside its own product folder under Documents', async () => {
++    const signal = new AbortController().signal
++    await expect(defaultWorkspaceDirectory('D:\\文档', signal, { platform: 'win32' }, 'Shaco Forge'))
++      .resolves.toBe('D:\\文档\\Shaco Forge\\default-workspace')
++    await expect(defaultWorkspaceDirectory('D:\\文档', signal, { platform: 'win32' }, '..\\outside'))
++      .rejects.toThrow('single directory name')
++  })
++
+   it.each(['', '\r\n', '/home/a\n'])('rejects an unavailable XDG directory %j', async (stdout) => {
+     const run: NativeCommandRunner = async () => ({ stdout, stderr: '' })
+     await expect(defaultWorkspaceDirectory(undefined, new AbortController().signal, { platform: 'linux', home: '/home/a', run }))
+diff --git a/packages/boot/app-boot/src/profile-context.ts b/packages/boot/app-boot/src/profile-context.ts
+index 8273b33..cf3bce8 100644
+--- a/packages/boot/app-boot/src/profile-context.ts
++++ b/packages/boot/app-boot/src/profile-context.ts
+@@ -82,6 +82,31 @@ export function readProfilePatches(binName: string, context: ProfileContext, ini
+   const telemetryPatch = resolveTelemetryPatch(context.telemetryDisabledEnv, rows.some(row => row.id === TELEMETRY_ROW_ID))
+   if (telemetryPatch !== undefined) patches.push(telemetryPatch)
+   if (hasBundledShacoBrand(context.dir, context.installAnchor)) {
++    const configOf = (id: string): Record<string, unknown> => {
++      const value = rows.find(row => row.id === id)?.config
++      return typeof value === 'object' && value !== null && !Array.isArray(value) ? value : {}
++    }
++    if (rows.some(row => row.id === 'harness-dev-context' && row.disabled !== true)) {
++      patches.push(
++        { id: 'system-prompt', config: { ...configOf('system-prompt'), includeHarnessIdentity: false } },
++        { id: 'harness-dev-context', config: { ...configOf('harness-dev-context'), shacoDesktop: true } },
++      )
++    }
++    if (rows.some(row => row.id === 'workspace-controller')) {
++      patches.push({ id: 'workspace-controller', config: { ...configOf('workspace-controller'), workspaceFolderName: 'Shaco Forge' } })
++    }
++    const creator = configOf('preset-cordis')
++    if (Array.isArray(creator.plugins)) {
++      patches.push({ id: 'preset-cordis', config: { ...creator, plugins: creator.plugins.map((plugin: unknown) => {
++        if (typeof plugin !== 'object' || plugin === null || !('id' in plugin) || plugin.id !== 'persona'
++          || !('config' in plugin)) return plugin
++        const persona = plugin.config
++        if (typeof persona !== 'object' || persona === null || !('prefix' in persona) || typeof persona.prefix !== 'string') return plugin
++        return { ...plugin, config: { ...persona, prefix: persona.prefix.replace(
++          'You help the user customize DeepSeek Harness itself.', 'You help the user customize Shaco Forge itself.',
++        ) } }
++      }) } })
++    }
+     const sessionLog = rows.find(row => row.id === 'session-log-deepseek')
+     const logConfig = sessionLog?.config
+     const logFields = typeof logConfig === 'object' && logConfig !== null && !Array.isArray(logConfig) ? logConfig : {}
+diff --git a/packages/context/harness-dev-context/src/index.ts b/packages/context/harness-dev-context/src/index.ts
+index 40ae8f3..b9ec911 100644
+--- a/packages/context/harness-dev-context/src/index.ts
++++ b/packages/context/harness-dev-context/src/index.ts
+@@ -119,7 +119,20 @@ const ADMITS_NOTHING: LegacyPrompt = { source: null, web: null }
+  * @param ctx - plugin context with every {@link inject} service.
+  * @returns after the projection reader and prompt registrations are ready.
+  */
+-export async function apply(ctx: Context): Promise<void> {
++export async function apply(ctx: Context, config?: { shacoDesktop?: boolean }): Promise<void> {
++  if (config?.shacoDesktop === true) {
++    ctx.systemPrompt.section({
++      name: 'shaco-forge:identity',
++      order: ctx.systemPrompt.getSectionOrder('HARNESS_IDENTITY'),
++      text: 'You are the Shaco Forge coding assistant. If asked about the underlying model, answer using the actual model information.',
++    })
++    ctx.systemPrompt.section({
++      name: WEB_SURFACE,
++      order: ctx.systemPrompt.getSectionOrder('WEB_SURFACE'),
++      text: 'You are interacting with the user through Shaco Forge Desktop. When the user refers to this page, GUI, or app, they mean Shaco Forge Desktop unless they specify another target. The desktop interface provides no implicit DOM, route, or screenshot context.',
++    })
++    return
++  }
+   const legacyPromptProjectionHandle = await ctx.sessionProjections.register({
+     key: LEGACY_PROMPT,
+     stateVersion: 1,
+diff --git a/packages/context/harness-dev-context/tests/harness-dev-context.spec.ts b/packages/context/harness-dev-context/tests/harness-dev-context.spec.ts
+index 0538895..d38cd54 100644
+--- a/packages/context/harness-dev-context/tests/harness-dev-context.spec.ts
++++ b/packages/context/harness-dev-context/tests/harness-dev-context.spec.ts
+@@ -130,6 +130,27 @@ function requestSystemPrompts(request: GenerateOptions | undefined): string[] {
+ }
+ 
+ describe('harness-dev-context', () => {
++  it('sends the Shaco identity and no upstream GUI or checkout clues in a desktop coding request', async () => {
++    const ctx = new Context()
++    onTestFinished(() => ctx.fiber.dispose())
++    provideWebServices(ctx)
++    await mountAgentLoopTestDependencies(ctx, { systemPrompt: {
++      includeHarnessIdentity: false, personaPrefix: 'You are a coding agent powered by the {{model}} model.',
++    } })
++    const adapter = new RecordingAdapter(undefined)
++    ctx.llm.registerAdapter([ROUTE.provider], adapter)
++    await ctx.plugin(HarnessDevContext, { shacoDesktop: true })
++    const harness = await mountAgentLoopTestHarness(ctx)
++    const agent = await harness.create(SessionId('shaco-desktop'), ROUTE)
++    await send(agent, '你好')
++    const prompt = requestSystemPrompts(adapter.requests.at(-1)).join('\n')
++    expect(prompt).toContain('You are the Shaco Forge coding assistant.')
++    expect(prompt).toContain('Shaco Forge Desktop')
++    expect(prompt).toContain('powered by the model model')
++    expect(prompt).not.toMatch(/DeepSeek Harness|implementation checkout|127\.0\.0\.1/)
++    expect(latestRuntimeContext(agent.session) ?? '').not.toMatch(/DeepSeek Harness|127\.0\.0\.1/)
++  })
++
+   it('registers value-free sections and reports the checkout and Web GUI URL as runtime context', async () => {
+     const ctx = new Context()
+     onTestFinished(() => ctx.fiber.dispose())

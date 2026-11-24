@@ -1,0 +1,27 @@
+diff --git a/scripts/primary-runtime/smoke.py b/scripts/primary-runtime/smoke.py
+index 4d1c256..3106c70 100644
+--- a/scripts/primary-runtime/smoke.py
++++ b/scripts/primary-runtime/smoke.py
+@@ -4,6 +4,7 @@ import csv
+ import importlib.metadata
+ import io
+ import json
++import os
+ from pathlib import Path
+ import re
+ import subprocess
+@@ -73,7 +74,13 @@ def main():
+         record = distribution.read_text("RECORD")
+         assert record, library.__name__
+         for file, _hash, _size in csv.reader(io.StringIO(record)):
+-            assert distribution.locate_file(file).is_file(), file
++            installed = distribution.locate_file(file)
++            if sys.platform == "win32":
++                absolute = os.path.abspath(installed)
++                if not absolute.startswith("\\\\?\\"):
++                    absolute = "\\\\?\\UNC\\" + absolute[2:] if absolute.startswith("\\\\") else "\\\\?\\" + absolute
++                installed = Path(absolute)
++            assert installed.is_file(), file
+ 
+     with tempfile.TemporaryDirectory(prefix="dsh-office-smoke-") as directory:
+         root = Path(directory)

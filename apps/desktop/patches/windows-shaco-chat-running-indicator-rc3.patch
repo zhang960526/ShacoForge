@@ -1,0 +1,228 @@
+diff --git a/packages/client/ui-chat/src/client/chat/ChatView.module.css b/packages/client/ui-chat/src/client/chat/ChatView.module.css
+index 1f84e97..ee0c99d 100644
+--- a/packages/client/ui-chat/src/client/chat/ChatView.module.css
++++ b/packages/client/ui-chat/src/client/chat/ChatView.module.css
+@@ -316,6 +316,91 @@
+   }
+ }
+ 
++
++.shacoRunningContent {
++  box-sizing: border-box;
++  display: flex;
++  width: 100%;
++  min-height: 44px;
++  align-items: center;
++  flex-wrap: wrap;
++  gap: 4px 8px;
++  padding: 7px 12px;
++  border: 1px solid var(--dsw-alias-border-l2);
++  border-radius: 8px;
++  background: var(--dsw-alias-bg-base);
++  color: var(--dsw-alias-label-primary);
++  font-size: var(--dsh-content-font-size-secondary, 13px);
++}
++
++.shacoRunningElapsed {
++  color: var(--dsw-alias-label-secondary);
++  font-variant-numeric: tabular-nums;
++}
++
++.shacoRunningIndicator {
++  --shaco-running-active: #9D3827;
++  --shaco-running-inactive: #D7D9D4;
++  position: relative;
++  display: inline-flex;
++  flex: none;
++  align-items: center;
++  height: 10px;
++  gap: 2px;
++}
++
++.shacoRunningIndicator::before {
++  position: absolute;
++  inset-inline: 0;
++  top: 50%;
++  height: 1px;
++  background: var(--shaco-running-inactive);
++  content: '';
++}
++
++.shacoRunningIndicator > i {
++  position: relative;
++  width: 5px;
++  height: 5px;
++  background: var(--shaco-running-inactive);
++}
++
++.shacoRunningIndicator > i:first-child {
++  background: var(--shaco-running-active);
++}
++
++@media (prefers-reduced-motion: no-preference) {
++  .shacoRunningIndicator > i {
++    animation: shaco-running-square 1350ms steps(1, end) infinite;
++  }
++
++  .shacoRunningIndicator > i:nth-child(2) {
++    animation-delay: -900ms;
++  }
++
++  .shacoRunningIndicator > i:nth-child(3) {
++    animation-delay: -450ms;
++  }
++
++  .shacoRunningContent[data-paused] .shacoRunningIndicator > i {
++    animation-play-state: paused;
++  }
++}
++
++@keyframes shaco-running-square {
++  0% { background-color: var(--shaco-running-active); }
++  33.333%,
++  100% { background-color: var(--shaco-running-inactive); }
++}
++
++@media (forced-colors: active) {
++  .shacoRunningIndicator {
++    forced-color-adjust: none;
++    --shaco-running-active: Highlight;
++    --shaco-running-inactive: GrayText;
++  }
++}
++
+ .openError {
+   color: var(--dsw-alias-state-error-primary);
+   font-size: var(--dsh-content-font-size-secondary, 13px);
+diff --git a/packages/client/ui-chat/src/client/chat/RunningStatus.tsx b/packages/client/ui-chat/src/client/chat/RunningStatus.tsx
+index 33dfba7..e03e21e 100644
+--- a/packages/client/ui-chat/src/client/chat/RunningStatus.tsx
++++ b/packages/client/ui-chat/src/client/chat/RunningStatus.tsx
+@@ -19,7 +19,7 @@ interface RunningStatusProps {
+ /**
+  * Show live elapsed time after the current Turn's content without announcing ticks.
+  * @param props - Current Turn start time, pause state, and localized copy.
+- * @returns the blue running indicator; mount while the Session is running, or holding its slot hidden until the
++ * @returns the running indicator; mount while the Session is running, or holding its slot hidden until the
+  * Turn's actions row replaces it.
+  */
+ export const RunningStatus = memo(function RunningStatus({ startTime, paused, holding = false, t }: RunningStatusProps) {
+@@ -30,19 +30,33 @@ export const RunningStatus = memo(function RunningStatus({ startTime, paused, ho
+     const timer = setInterval(() => { setNow(Date.now()) }, LIVE_RUN_CLOCK_INTERVAL_MS)
+     return () => { clearInterval(timer) }
+   }, [startTime, paused, holding])
+-  const label = startTime === undefined ? t('chat.deepDiving') : t('chat.deepDivingFor', {
+-    duration: formatRunDuration(Math.max(1000, now - startTime), t).map(part => part.text).join(''),
+-  })
++  const shacoWindows = 'dshDesktopBoot' in globalThis && document.documentElement.dataset.platform === 'win32'
++  const status = t(shacoWindows ? 'chat.processing' : 'chat.deepDiving')
++  const duration = startTime === undefined ? undefined : formatRunDuration(Math.max(1000, now - startTime), t)
+   return (
+     <div className={css.running} data-chat-running data-holding={holding ? '' : undefined} aria-hidden={holding || undefined}>
+       {holding ? null : (
+-        <span className={a11yCss.visuallyHidden} role="status" aria-live="polite" aria-atomic="true">{t('chat.deepDiving')}</span>
++        <span className={a11yCss.visuallyHidden} role="status" aria-live="polite" aria-atomic="true">{status}</span>
++      )}
++      {shacoWindows ? (
++        <span className={css.shacoRunningContent} data-paused={paused || holding ? '' : undefined}>
++          <span className={css.shacoRunningIndicator} aria-hidden="true"><i /><i /><i /></span>
++          <span>{status}...</span>
++          {duration && <span className={css.shacoRunningElapsed}>{t('chat.processingElapsed', {
++            duration: duration.map(part => part.text.trim()).join(' '),
++          })}</span>}
++        </span>
++      ) : (
++        <>
++          <span className={css.runningDivider} aria-hidden="true" />
++          <span className={css.runningContent}>
++            <RunningWhaleTail />
++            <TextShimmer active={!holding} className={css.runningText}>{duration
++              ? t('chat.deepDivingFor', { duration: duration.map(part => part.text).join('') })
++              : status}</TextShimmer>
++          </span>
++        </>
+       )}
+-      <span className={css.runningDivider} aria-hidden="true" />
+-      <span className={css.runningContent}>
+-        <RunningWhaleTail />
+-        <TextShimmer active={!holding} className={css.runningText}>{label}</TextShimmer>
+-      </span>
+     </div>
+   )
+ })
+diff --git a/packages/client/ui-chat/src/client/locale.ts b/packages/client/ui-chat/src/client/locale.ts
+index 4d22cff..ab00e83 100644
+--- a/packages/client/ui-chat/src/client/locale.ts
++++ b/packages/client/ui-chat/src/client/locale.ts
+@@ -99,6 +99,8 @@ export const zh = {
+   'chat.toBottom': '回到底部',
+   'chat.deepDiving': '深度求索中',
+   'chat.deepDivingFor': '深度求索中，用时 {duration} ···',
++  'chat.processing': '正在处理',
++  'chat.processingElapsed': '已用时 {duration}',
+   'chat.turnNavigation.label': '轮次导航',
+   'chat.turnNavigation.jump': '跳转到第 {turn} 轮',
+   'chat.turnNavigation.jumpLoad': '加载并跳转到第 {turn} 轮',
+@@ -313,6 +315,8 @@ export const en = {
+   'chat.toBottom': 'Back to bottom',
+   'chat.deepDiving': 'Deep diving',
+   'chat.deepDivingFor': 'Deep diving for {duration} ···',
++  'chat.processing': 'Processing',
++  'chat.processingElapsed': 'Elapsed {duration}',
+   'chat.turnNavigation.label': 'Turn navigation',
+   'chat.turnNavigation.jump': 'Jump to turn {turn}',
+   'chat.turnNavigation.jumpLoad': 'Load and jump to turn {turn}',
+@@ -524,6 +528,8 @@ export const ja = {
+   'chat.toBottom': '最下部へ戻る',
+   'chat.deepDiving': '深掘り中',
+   'chat.deepDivingFor': '{duration} の間深く分析中 ···',
++  'chat.processing': '処理中',
++  'chat.processingElapsed': '経過時間 {duration}',
+   'chat.turnNavigation.label': 'ターン移動',
+   'chat.turnNavigation.jump': 'ターン {turn} へ移動',
+   'chat.turnNavigation.jumpLoad': '読み込んでターン {turn} へ移動',
+@@ -735,6 +741,8 @@ export const es = {
+   'chat.toBottom': 'Volver al fondo',
+   'chat.deepDiving': 'Razonamiento profundo',
+   'chat.deepDivingFor': 'Razonando a fondo durante {duration} ···',
++  'chat.processing': 'Procesando',
++  'chat.processingElapsed': 'Tiempo transcurrido: {duration}',
+   'chat.turnNavigation.label': 'Navegación por turnos',
+   'chat.turnNavigation.jump': 'Ir al turno {turn}',
+   'chat.turnNavigation.jumpLoad': 'Cargar e ir al turno {turn}',
+@@ -946,6 +954,8 @@ export const fr = {
+   'chat.toBottom': 'Retour en bas',
+   'chat.deepDiving': 'Réflexion approfondie',
+   'chat.deepDivingFor': 'Réflexion approfondie depuis {duration} ···',
++  'chat.processing': 'Traitement en cours',
++  'chat.processingElapsed': 'Temps écoulé : {duration}',
+   'chat.turnNavigation.label': 'Navigation entre les tours',
+   'chat.turnNavigation.jump': 'Aller au tour {turn}',
+   'chat.turnNavigation.jumpLoad': 'Charger et aller au tour {turn}',
+@@ -1157,6 +1167,8 @@ export const de = {
+   'chat.toBottom': 'Zurück nach unten',
+   'chat.deepDiving': 'Gründliches Nachdenken',
+   'chat.deepDivingFor': 'Gründliches Nachdenken seit {duration} ···',
++  'chat.processing': 'Wird verarbeitet',
++  'chat.processingElapsed': 'Verstrichen: {duration}',
+   'chat.turnNavigation.label': 'Rundennavigation',
+   'chat.turnNavigation.jump': 'Zu Runde {turn} springen',
+   'chat.turnNavigation.jumpLoad': 'Runde {turn} laden und öffnen',
+@@ -1368,6 +1380,8 @@ export const ru = {
+   'chat.toBottom': 'Вернуться к низу',
+   'chat.deepDiving': 'Глубокое размышление',
+   'chat.deepDivingFor': 'Глубокое размышление в течение {duration} ···',
++  'chat.processing': 'Выполняется обработка',
++  'chat.processingElapsed': 'Прошло {duration}',
+   'chat.turnNavigation.label': 'Навигация по ходам',
+   'chat.turnNavigation.jump': 'Перейти к ходу {turn}',
+   'chat.turnNavigation.jumpLoad': 'Загрузить ход {turn} и перейти к нему',
+@@ -1579,6 +1593,8 @@ export const pt = {
+   'chat.toBottom': 'De volta ao fundo',
+   'chat.deepDiving': 'Raciocínio profundo',
+   'chat.deepDivingFor': 'Raciocínio profundo há {duration} ···',
++  'chat.processing': 'Processando',
++  'chat.processingElapsed': 'Tempo decorrido: {duration}',
+   'chat.turnNavigation.label': 'Navegação entre turnos',
+   'chat.turnNavigation.jump': 'Ir para o turno {turn}',
+   'chat.turnNavigation.jumpLoad': 'Carregar e ir para o turno {turn}',

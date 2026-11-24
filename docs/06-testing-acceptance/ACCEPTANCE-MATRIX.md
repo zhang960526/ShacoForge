@@ -1,0 +1,5 @@
+# 验收矩阵
+
+STATUS = PLACEHOLDER / CONTENT_PENDING
+
+验收的占位入口。
