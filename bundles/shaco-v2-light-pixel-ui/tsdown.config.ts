@@ -24,6 +24,7 @@ export default [
       SHACO_FACTORY_STILL_URL: JSON.stringify('data:image/webp;base64,' + readFileSync(new URL('./assets/factory-still.webp', import.meta.url), 'base64')),
       SHACO_MARK_URL: JSON.stringify('data:image/svg+xml;base64,' + readFileSync(logo, 'base64')),
       SHACO_PIXEL_CSS: JSON.stringify(readFileSync(new URL('./src/client/workspace.css', import.meta.url), 'utf8')
+        .replace('./plugin-artwork-ink.svg', 'data:image/svg+xml;base64,' + readFileSync(new URL('./assets/plugin-artwork-ink.svg', import.meta.url), 'base64'))
         .replace('./fusion-pixel-ascii.woff2', 'data:font/woff2;base64,' + readFileSync(new URL('./assets/fusion-pixel-ascii.woff2', import.meta.url), 'base64'))
         .replace('./retro-ui-labels.woff2', 'data:font/woff2;base64,' + readFileSync(new URL('./assets/retro-ui-labels.woff2', import.meta.url), 'base64'))
         .replace('./checker-edge.png', 'data:image/png;base64,' + readFileSync(new URL('./assets/checker-edge.png', import.meta.url), 'base64'))

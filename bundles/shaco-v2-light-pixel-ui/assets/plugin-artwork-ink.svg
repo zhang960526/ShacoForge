@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <filter id="ink" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+    <!-- Convert light details to lighter ink coverage, including on opaque package logos. -->
+    <feColorMatrix type="luminanceToAlpha"/>
+    <feComponentTransfer>
+      <feFuncA type="table" tableValues="1 1 1 1 0.70 0.22"/>
+    </feComponentTransfer>
+    <feComposite in2="SourceAlpha" operator="in" result="coverage"/>
+    <feFlood flood-color="#9D3827"/>
+    <feComposite in2="coverage" operator="in"/>
+  </filter>
+</svg>

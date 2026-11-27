@@ -130,3 +130,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Packaging patch reverse check failed' }
 随后应用 [windows-shaco-profile-default-plugins-rc3.patch](windows-shaco-profile-default-plugins-rc3.patch)。Windows 随包提供轻像素 UI 0.1.16 和自动化任务 0.5.7，首次离线安装为普通 Profile 插件。用户可启停、卸载或换装本地版本；重启保留选择。补丁 SHA-256 为 `bb8d8dfe22219c87eb78ad9d4719732b79c090edd2ae6c952b1400de15bc5996`。
 
 随后应用 [windows-shaco-schedule-zh-rc3.patch](windows-shaco-schedule-zh-rc3.patch)。RC3 调度功能的中文名称为「定时任务」，覆盖侧栏、任务列表、创建与会话调度提示；Shaco 多步骤计划沿用「自动化任务」。文案随 Desktop 前端构建交付，轻像素插件独立提供配色。补丁 SHA-256 为 `fb65f4f1b4d278f7b889ce24268ba443e8e87d54ed3089f116b382a811052e74`。
+
+最后应用 [windows-shaco-retire-braun-rc3.patch](windows-shaco-retire-braun-rc3.patch)。它将随包归档更新为轻像素 0.1.21 与自动化 0.5.9，并在 Desktop Profile 锁内清理旧 Braun 的依赖及选择。历史前置补丁继续原样复放。补丁 SHA-256 为 `5f583474607f9e2817fc156d5f488a99f246c31c8d6f6ef9de7896894ed47dd8`。[复放与离线安装验证](../../../../Shaco-Forge-Test/runs/V22-UI-THEME-DECOUPLING-01/assembly.json)
+
+随后应用 [windows-shaco-prompt-context-rc3.patch](windows-shaco-prompt-context-rc3.patch)。原生 PowerShell、Bash、Jobs、Goal 与 Workflow 说明按本步准入工具生成；文件链接指引保持常驻，present 指引按需加入。完整空技能目录用简短通知撤销旧目录。补丁 SHA-256 为 `adb78e82d1d5a881a505e36ceecdd0d781798aab77a9eee0aab225af9c2beac8`。

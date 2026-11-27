@@ -1,6 +1,6 @@
 {
   "name": "@shaco-forge/shaco-automation",
-  "version": "0.5.8",
+  "version": "0.5.9",
   "description": "Shaco 自动化任务",
   "private": true,
   "type": "module",

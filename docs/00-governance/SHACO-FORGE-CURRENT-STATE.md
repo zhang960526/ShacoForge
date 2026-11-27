@@ -2,6 +2,30 @@
 
 STATUS = INITIALIZED / OWNER_ACCEPTED
 
+## V2.2 多 Agent 聊天室 · 2026-11-25
+
+Owner 已接受 0.3.1 并关闭 S4 开发范围，正式 Desktop 升级兼容性留待产品验收。S3 群聊 0.4.0 已实现按稳定成员身份有限接话、原生停止、可撤回队列、群内审批和成员管理。隔离宿主验证了三成员真实六次接话、0.3.1 旧群成员 Session 的侧栏隐藏与启停恢复，以及 S4 长会话回归。S2、S3 保持开放，交 Owner 验收。[S3 安装包与运行证据](../../../Shaco-Forge-Test/runs/V22-S3-GROUP-COLLABORATION-01/report.md)
+
+群聊 0.3.1 已完成公共压缩保真纠偏。三个 Desktop 审计反例经真实模型及 QA 副本恢复核对，保留了建议、示例、必要理由和观察者归属；新提交批保存长度、原文回退数量及可得的原生辅助 Token 用量。旧群副本的两个 C 和六个成员索引保持有效。[安装包及保真回执](../../../Shaco-Forge-Test/runs/V22-S4-COMPRESSION-FIDELITY-01/report.md)
+
+Owner 提前授权 S4。群聊 0.3.0 已解除长历史拒发，接入逐消息公共压缩、双 Checkpoint 和按冻结范围分页的只读工具。隔离 RC3 真模型验证覆盖 8540 字符旧历史续聊、定向并行场景、冷重开、原生压缩后补缺及压缩故障时的工作区读写。Owner 确认保留原生文件与终端权限，以群历史工具为本轮隔离验收范围。S2、S4 保持开放，交 Owner 验收。[S4 回执与安装包](../../../Shaco-Forge-Test/runs/V22-S4-CONTEXT-COMPRESSION-01/report.md)
+
+群聊 0.2.0 与轻像素 0.1.27 已验证群级原生权限、按目标成员发送附件、项目引用及压缩选路覆盖。输入栏和侧栏群菜单已更新，S2 交 Owner 验收，保持开放。[工作区能力及运行证据](../../../Shaco-Forge-Test/runs/V22-GROUP-CHAT-WORKSPACE-CAPABILITY-01/report.md)
+
+## V2.2 多 Agent 聊天室 · 2026-11-24
+
+Owner 已核验并接受规范主体。[V2.2 多Agent聊天室产品设计规范 V1.0](../01-product/SHACO-FORGE-V22-MULTI-AGENT-CHAT-SPEC-V1.0.md) 已按 Owner 最终决定同步群删除、共享角色、公共压缩默认配置及 AI 接话派发条件。Owner 已关闭 V2.2 S1，确认四张 UI 设计图并恢复 S2 实施授权。独立群聊插件 0.1.0 已在隔离 RC3 中完成真实模型两轮、原生审批和冷重开验证，S2 交 Owner 验收，保持开放。[S2 核心群聊回执](../../../Shaco-Forge-Test/runs/V22-S2-CORE-GROUP-CHAT-01/report.md)
+
+群聊 0.1.1 与轻像素 0.1.22 已完成主题解耦纠偏。隔离 RC3 验证覆盖群聊独立明暗、轻像素启停及普通聊天和 Automation 视觉对照。S2 保持开放。[纠偏回执与安装包](../../../Shaco-Forge-Test/runs/V22-GROUP-CHAT-THEME-DECOUPLING-01/report.md)
+
+## 当前自有插件 · 2026-11-24
+
+`V22-UI-THEME-DECOUPLING-01` 已实施，交 Owner 验收。产品自有 Bundle 为轻像素 0.1.21 和自动化 0.5.9。Braun 源码已退役，历史补丁继续按原顺序复放。最终装配补丁在首次安装和重试前清理旧包声明，并保留个人启停选择。
+
+自动化独立加载时使用 RC3 默认明暗主题。正式 Electron 的隔离 Profile 中，六组轻像素截图与改动前逐图一致。当前用户的安装版本由其 Profile 管理。[视觉对照](../../../Shaco-Forge-Test/runs/V22-UI-THEME-DECOUPLING-01/visual-comparison.json) · [装配验证](../../../Shaco-Forge-Test/runs/V22-UI-THEME-DECOUPLING-01/assembly.json)
+
+## 初始化时的工程基线
+
 - V2.x 工程基线已建立。
 - V2.0 开发准入已获 Owner 批准。
 - V2.0 产品尚未完成。
@@ -24,7 +48,7 @@ STATUS = INITIALIZED / OWNER_ACCEPTED
 - S1-00 = CLOSED，S1-01 = CLOSED。
 - `S1_02A = BLOCKED`，COLD_INSTALL = NOT_RUN，DEPENDENCY_CLOSURE = NOT_ESTABLISHED。
 - `PLUGIN_SOURCE_REVIEW = PASS / STATIC`。[插件源码静态审查](../../../Shaco-Forge-Test/runs/V20-S1-02B-PORTABLE-PLUGIN-CODE-REVIEW-01/review.md)
-- Architecture Owner 接受独立构建和封包结果。`PLUGIN_ISOLATED_BUILD = PASS`、`PLUGIN_PACKAGE_OUTPUT = PASS`、`LOCKFILE_PROMOTION = PASS`。插件包级锁固定 tsdown 0.22.2 和 Rolldown 1.1.8。固定 RC3 根锁使用 Rolldown 1.1.1，此差异属于独立构建工具链。[构建复验回执](../../../Shaco-Forge-Test/runs/V20-PORTABLE-PLUGIN-ISOLATED-BUILD-RECHECK-01/evidence/result.json) · [插件包级锁](../../bundles/harness-ui-customization/pnpm-lock.yaml)
+- Architecture Owner 接受独立构建和封包结果。`PLUGIN_ISOLATED_BUILD = PASS`、`PLUGIN_PACKAGE_OUTPUT = PASS`、`LOCKFILE_PROMOTION = PASS`。插件包级锁固定 tsdown 0.22.2 和 Rolldown 1.1.8。固定 RC3 根锁使用 Rolldown 1.1.1，此差异属于独立构建工具链。[构建复验回执](../../../Shaco-Forge-Test/runs/V20-PORTABLE-PLUGIN-ISOLATED-BUILD-RECHECK-01/evidence/result.json)。退役前的包级锁可由 Git 修订 `5af6595:bundles/harness-ui-customization/pnpm-lock.yaml` 查阅。
 - `RUNTIME_LOAD = NOT_TESTED`、`HOT_SWAP_RUNTIME_VERIFIED = NO`。
 - `S1_02B = IN_PROGRESS`。S1-02B 装配与 S1-03 验证仍待执行，`S1_CLOSURE = NO`。
 - `V20-S1-02A-NETWORK-RECOVERY-01` 核验到 Worker 仍指向 `127.0.0.1:7897`。宿主监听和 Worker 可达性待核验，本轮未重发 Registry 请求。
@@ -123,3 +147,5 @@ STATUS = INITIALIZED / OWNER_ACCEPTED
 - `V20-GITHUB-STANDALONE-REPOSITORY-INIT-CONTINUE = IMPLEMENTED / OWNER_ACCEPTANCE_PENDING`：原仓库已改名并归档为 `zhang960526/Shaco-Forge-0.1-Archive`，Repository ID `1383290823`；默认分支及原分支、Tag 指向保持。新私有独立仓库 `zhang960526/Shaco-Forge` 的 Repository ID 为 `1469601266`，`main` 已推送唯一无父初始提交 `f86840753c1cb8039792b493798ebf440b236fcc`，远程树已核验。
 - 已有 `Shaco-Forge-Legacy` 与 `Shaco-Forge-Development` 未修改。正式开发目录 `C:\Project\Shaco-Forge-V2.0\Shaco-Forge` 已切换至新仓库独立历史，`origin` 为 `https://github.com/zhang960526/Shaco-Forge.git`，`main` 跟踪 `origin/main`。旧 Git 元数据及索引保存在 `C:\Project\Shaco-Forge-V2.0\V20-GITHUB-FINALIZE-BACKUP\old-product-original.git`，独立源码快照保留。此记录待 Architecture Owner 验收，不标记 CLOSED。
 - 本仓库为 Private，保留上游及字体许可声明；Shaco 自有源码及素材的许可范围仍以各自明确声明为准。固定 RC3 上游和完整 Runtime 需按源码说明准备；本次迁移未重建 Desktop 或重跑自动化功能测试。
+
+- `SF-RC3-PROMPT-CONTEXT-IMPLEMENTATION-01` 已进入 Windows 补丁链并生成 `S5-prompt-01b` 目录包。同前缀回放和定向功能验证通过，交 Architecture Owner 验收。[回执](../../../Shaco-Forge-Test/runs/SF-RC3-PROMPT-CONTEXT-IMPLEMENTATION-01/REPORT.md)

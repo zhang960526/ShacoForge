@@ -1,0 +1,3 @@
+- insert:
+    - id: shaco-group-chat
+      name: '@shaco-forge/shaco-group-chat'

@@ -4,10 +4,11 @@ Shaco Forge 是基于固定 DeepSeek Harness RC3 的 Windows 桌面工作区。�
 
 ## 源码结构
 
+新增或修改自有业务插件、主题插件时，先阅读并遵守[插件开发规范 V1.0](docs/02-architecture/SHACO-FORGE-PLUGIN-DEVELOPMENT-SPEC-V1.0.md)。
+
 - `apps/desktop/patches/` 保存对固定 RC3 的 Windows Desktop Shell、Workspace 和装配差异。
-- `bundles/shaco-v2-light-pixel-ui/` 是内置轻像素风插件源码。插件依赖 RC3 的 Host、Client 和 Bundle 扩展接口。
-- `bundles/shaco-automation/` 是自动化任务插件源码，使用独立锁文件构建。Desktop 补丁中的历史内置插件包版本以补丁清单为准。
-- 上游 Harness 本体和完整 Runtime 由构建者从 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 固定提交准备。
+- `bundles/shaco-v2-light-pixel-ui/` 提供轻像素外观。`bundles/shaco-automation/` 提供自动化任务，独立启用时使用 RC3 默认主题。两者通过 RC3 的 Bundle 和 Client 接口加载。
+- 上游 Harness 本体和完整 Runtime 由构建者从其原始来源准备。
 
 ## 本地构建顺序
 

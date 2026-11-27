@@ -10,10 +10,10 @@
 | --- | --- | --- |
 | 全局画布、侧栏和文字 | `--dsw-alias-bg-base`、`--dsw-specific-sidebar-fill`、`--dsw-alias-label-primary`、`-secondary`、`-tertiary`、`-caption`（同前缀） | 浅色标记下已覆盖；消息、设置和状态标签还有局部规则。 |
 | 细边框及层次 | `--dsw-alias-border-l1` 至 `-l4`、`--dsw-elevation-stroke-color`、`--dsw-focus-ring-width` | 共享菜单与表单的 l1–l4 归一到 `#D7D9D4`，输入聚焦使用品牌强调，错误保留语义色。 |
-| 菜单、选择框和对话框 | `--dsw-menu-surface-fill`、`--dsw-specific-menu`、`--dsw-alias-bg-layer-3`、`--dsw-alias-bg-layer-2`、`--dsw-alias-bg-mask-1` | 0.1.20 按[背景分工](SHACO-FORGE-LIGHT-PIXEL-PALETTE.md)将菜单与通知表面统一为暖白 `#F7F7F3`，悬停用 `#F1EFE9`，选中用 `#E2DFD7`。表单与通用 Modal 面板为白色，遮罩取主文字色的 24%。系统选项按平台绘制。 |
-| 按钮、选择状态、Tooltip 与 Toast | `--dsw-alias-button-primary-fill`、`--dsw-alias-interactive-bg-hover`、`--dsw-alias-tooltip-bg`、`--dsw-alias-toast-action` | 主按钮与 Tooltip 用深色底，辅助文字为 `#60625C`，菜单填充式选中为 `#E2DFD7`，白底 Toast 操作为 `#9D3827`。 |
+| 菜单、选择框和对话框 | `--dsw-menu-surface-fill`、`--dsw-specific-menu`、`--dsw-alias-bg-layer-3`、`--dsw-alias-bg-layer-2`、`--dsw-alias-bg-mask-1` | 0.1.25 按[背景分工](SHACO-FORGE-LIGHT-PIXEL-PALETTE.md)将菜单与通知表面统一为暖白 `#F7F7F3`，悬停用 `#ECEAE4`，选中用 `#E2DFD7`。普通表单与通用 Modal 面板采用画布色，主聊天输入卡保留白底，遮罩取主文字色的 24%。系统选项按平台绘制。 |
+| 按钮、选择状态、Tooltip 与 Toast | `--dsw-alias-button-primary-fill`、`--dsw-alias-interactive-bg-hover`、`--dsw-alias-tooltip-bg`、`--dsw-alias-toast-action` | 主按钮用深色底，Tooltip 使用画布底和深色文字，辅助文字为 `#60625C`，菜单填充式选中为 `#E2DFD7`，暖白底 Toast 操作为 `#9D3827`。 |
 | 字体与形状 | `--dsw-font-family`、`--ds-font-family-code`、`--dsh-content-font-size`、`--dsw-radius-xs/sm/md/lg/xl/panel`（六个变量）、`--dsw-corner-shape` | 像素字体和折角只在指定元素使用。常规间距、固定高度及局部描边宽度仍由组件拥有。 |
-| 图标与插画 | `ThemeDefinition.icons` / `ICON_SYMBOLS`、`svg[data-icon]`、`--dsw-alias-illustration-*` | 工具栏少数图标已用像素蒙版；彩色插件 artwork、包的 `meta.icon`、任务空态 SVG 另有入口。 |
+| 图标与插画 | `ThemeDefinition.icons` / `ICON_SYMBOLS`、`svg[data-icon]`、`--dsw-alias-illustration-*` | 工具栏少数图标已用像素蒙版；插件页的 artwork 和包的 `meta.icon` 在显示时统一使用品牌暗橙红，任务空态 SVG 单独取插画色。 |
 
 各组件的消费路径、原生限制及本次构建的抽样范围见[全局 UI 主题覆盖设计及实施记录](../03-plans/V2.0/V20-UI-GLOBAL-THEME-COVERAGE-DESIGN.md)。以上为工作树 Bundle 的实现；已装配的 Windows 目录包仍按其内置归档取值。
 

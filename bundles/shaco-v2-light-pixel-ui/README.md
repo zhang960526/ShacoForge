@@ -1,6 +1,6 @@
 # 轻像素 UI 插件开发注意事项
 
-当前 Windows 目录包使用 `@shaco-forge/shaco-v2-light-pixel-ui` 0.1.15，适配 DeepSeek Harness RC3。修改前先看本目录的版本和最近一次打包回执。Braun UI 0.3.4 的视觉验收记录对应另一个插件。[Windows 启动与打包指南](../../docs/06-testing-acceptance/V20-WINDOWS-DESKTOP-START-AND-PACKAGE.md)
+轻像素是产品维护的自有 UI 主题。当前源码为 0.1.27，适配 Harness RC3。安装版、用户 Profile 和源码的版本可能不同，验证前应核对实际加载的包。[Windows 启动与打包指南](../../docs/06-testing-acceptance/V20-WINDOWS-DESKTOP-START-AND-PACKAGE.md)
 
 ## 改哪里
 
@@ -12,7 +12,13 @@
 
 ## 样式范围与配色
 
-0.1.20 采用 [Light Pixel 全局调色板 V1.1](../../docs/01-product/SHACO-FORGE-LIGHT-PIXEL-PALETTE.md)。进度卡和验收条件使用功能卡暖灰 `#F1EFE9`，菜单与通知使用画布暖白 `#F7F7F3`。输入与编辑保留纯白，当前选中使用 `#E2DFD7`。
+自动化 0.5.9 可单独运行。业务插件提供默认 RC3 Token、布局、交互、语义图标和可访问状态。轻像素在激活标记下装饰任务卡、进度表面、通知浮层和计划详情。浮层位于 body，主题应匹配浮层自己的根节点。
+
+进度条提供 `.shaco-progress-meter`、`.shaco-progress-fill`、可选的 `.shaco-progress-activity`、百分比 `--shaco-meter-done` 和 `data-status`。卡片提供 `data-layers`、`data-slide`；主题需要退场动画时可在 `.shaco-plan-band` 设置数值毫秒 `--shaco-card-turn-ms`，并遵循减少动态效果偏好。通知通过 `data-kind`、`data-unread` 和按钮 ARIA 状态区分。新业务插件沿用这些原则，在自己的组件范围内提供中性默认外观和稳定部位，皮肤按需覆盖。
+
+群聊从 0.1.1 起用 RC3 语义变量绘制默认明暗外观。0.1.22 轻像素皮肤在 `body[data-shaco-light-pixel]` 下适配群聊卡片、气泡、候选层与头像采样；八个角色头像仍随群聊包交付。设置窗外壳与侧栏继续使用原有公共样式。[群聊主题对照](../../../Shaco-Forge-Test/runs/V22-GROUP-CHAT-THEME-DECOUPLING-01/report.md)
+
+0.1.25 采用 [Light Pixel 十六色规范 V1.1](../../docs/01-product/SHACO-FORGE-LIGHT-PIXEL-PALETTE.md)。输入、API Key、搜索、下拉与浮层使用画布色，提供商和进度卡使用功能卡色。普通悬停与选中分别取侧栏色和选中底色；主聊天输入卡保留现有白底。
 
 常规浅色样式放在 `body[data-shaco-light-pixel]` 下。该标记同时取决于插件启用偏好和当前主题为浅色。`data-shaco-settings` 只跟随启用偏好，用于设置页在明暗模式下都适用的结构样式。内置品牌的注册与浅色样式的激活分别判断。Host 注入 `brandName` 和 `defaultEnabled`，Client 读取已有偏好；在 `ctx.effect` 的清理函数中注销 Slot、事件监听和样式。[Host 配置](src/index.ts) · [Client 生命周期](src/client/index.ts)
 
@@ -21,7 +27,7 @@
 | 输入框命令、计划模式和提问推荐标签 | 共享业务强调文字为 `#9D3827`，浅底为 `#F2E8E3`。失效引用沿用错误色。 |
 | 普通链接和可点击文件引用 | 浅色根上的 `--dsw-alias-link` 为 `#805548`，适用于使用该变量的工作区和会话组件。 |
 | 执行轨迹与定时任务空态 | 轨迹选中竖线、请求边界和时间线使用暗橙红强调。空态插画用暖灰纸张、暖白表面和深灰细节，保留原 SVG 轮廓。 |
-| 对话、轨迹标签 | 选中用 `#292B29` 文字和 `#9D3827` 下划线，未选中用 `#60625C`，悬停背景为 `#F1EFE9`。 |
+| 对话、轨迹标签 | 选中用 `#292B29` 文字和 `#9D3827` 下划线，未选中用 `#60625C`，悬停背景为 `#ECEAE4`。 |
 | 任务进度与状态 | 区分品牌强调和成功、警告、失败的语义色。原生控件与自动化插件的外观可以在同一主题层对齐，状态及数量仍取实际数据。 |
 
 同一种上游蓝色可来自不同变量。命令标签读取业务强调色，Markdown 链接读取链接色，焦点框和光标还可能复用业务强调色。把覆盖放在目标元素或最近的合适祖先上，可避免一次改色影响无关控件。[RC3 Token 与使用位置](../../docs/01-product/SHACO-FORGE-RC3-UI-TOKEN-ICON-INVENTORY.md)

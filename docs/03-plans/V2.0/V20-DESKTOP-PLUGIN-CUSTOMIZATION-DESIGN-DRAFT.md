@@ -1,5 +1,7 @@
 # Shaco Forge V2.0 Desktop 定制架构设计
 
+**当前实现（2026-11-24）**　旧 Braun 插件已退役。自有 Bundle 由轻像素主题与自动化业务插件组成。业务独立使用 RC3 的默认主题，皮肤只覆盖公开的组件部位及状态。下文保留原方案及历史裁决。[组件外观边界](../../../bundles/shaco-v2-light-pixel-ui/README.md) · [当前状态](../../00-governance/SHACO-FORGE-CURRENT-STATE.md)
+
 ```ini
 TASK_ID = V20-DESKTOP-CUSTOMIZATION-DESIGN-FORMALIZATION-01
 OWNER_DECISION_SYNC_TASK_ID = V20-DESKTOP-CUSTOMIZATION-OWNER-DECISION-SYNC-01
@@ -394,3 +396,7 @@ SOURCE_VERIFIED 指 RC3 源码中能定位的接口、实现、调用链或当�
 ### P1-01 外置 Bundle 构建补充索引
 
 R01–R20 继续保留。P1-R01–P1-R08 记录既有双产物构建和装配边界。[固定 RC3 源码证据索引](../../../../Shaco-Forge-Test/runs/V20-DESKTOP-CUSTOMIZATION-P1-01-CORRECTIVE/source-index.md)
+
+### RC3 公共提示与上下文（STP 01B）
+
+工具所有者以本步已解析的作用域能力生成说明；同一能力判断适用于 native 与 PTC。文件与图片引用遵守原有 Markdown 渲染约定，present 的发布说明单独按能力显示。技能目录沿用现有来源、摘要、显式调用和发现状态。in-history 的系统提示及历史环境快照继续由 Session 原生投影处理。[实现与验收](../../../../Shaco-Forge-Test/runs/SF-RC3-PROMPT-CONTEXT-IMPLEMENTATION-01/REPORT.md)

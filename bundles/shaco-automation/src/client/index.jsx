@@ -5,7 +5,6 @@ import { createPortal } from 'react-dom'
 import { IconCheckCircleFillRegular, IconClockOutlineRegular, IconChevronDownOutlineRegular, IconDeliverDocRegular, IconFlatListOutlineRegular, IconPauseOutlineRegular, IconPlayOutlineRegular, IconWarningOutlineRegular, StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
 import { createPlanFeeds, request } from './plan-feed.js'
 
-const cardTurnMs = 200
 const tabKind = 'shacoPlan'
 const tabId = '@shaco-forge/shaco-automation/detail'
 const labels = { PLANNING: '生成中', DRAFT: '待确认', SUBMITTING: '投递中', RUNNING: '执行中', PAUSING:'暂停中', PAUSED:'已暂停', FINISHED: '已结束', UNKNOWN: '待核对',
@@ -32,21 +31,21 @@ function MainProgress({sessionId, task, bind, openDetails, switcher, layers, dir
   // Retain the last face while the next task snapshot is loading.
   const [shown,setShown] = useState(plan)
   const [motion,setMotion] = useState(null)
+  const [band,setBand] = useState(null)
   useLayoutEffect(() => {
     if (!plan || plan === shown) return
     if (plan.version !== shown?.version) {
-      const animate = shown && direction && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      setMotion(animate ? {from:shown,direction} : null)
+      const duration = band && Number(getComputedStyle(band).getPropertyValue('--shaco-card-turn-ms'))
+      setMotion(shown && direction && duration > 0 ? {from:shown,direction,duration} : null)
     }
     setShown(plan)
-  },[plan,shown,direction])
+  },[plan,shown,direction,band])
   useEffect(() => {
     if (!motion) return
-    const timer = setTimeout(() => setMotion(null),cardTurnMs)
+    const timer = setTimeout(() => setMotion(null),motion.duration)
     return () => clearTimeout(timer)
   },[motion])
   const anchor = useRef(null)
-  const [band,setBand] = useState(null)
   useLayoutEffect(() => {
     // Keep the card outside the scroller, but align it to RC3's live message
     // column (including its width preference, side padding and scrollbar).
@@ -90,7 +89,7 @@ function MainProgress({sessionId, task, bind, openDetails, switcher, layers, dir
   }, [sessionId])
   return <><span ref={anchor} hidden/>{band && createPortal(
     <section className="shaco-plan-tracker" data-task-id={shown?.version} data-layers={layers} aria-label="任务进度">
-      {shown ? <div key={shown.version} className="shaco-card-stack" style={{'--shaco-turn-time':cardTurnMs + 'ms'}} data-slide={motion?.direction}>
+      {shown ? <div key={shown.version} className="shaco-card-stack" data-slide={motion?.direction}>
         <div className="shaco-live-face" ref={el => { if (el) el.inert = shown.version !== taskId }}>
           <ProgressFace plan={shown} {...feed} openDetails={() => openDetails(task)} editing={editing}/>
         </div>
@@ -200,15 +199,15 @@ function Header({ sessionId, getPlan, subscribePlan, readNotices, bind, openDeta
   </>
 }
 
-function PixelMeter({steps, status}) {
+function ProgressMeter({steps, status}) {
   const completed = steps.filter(step => step.status === 'COMPLETED').length
   const percent = steps.length ? 100 * completed / steps.length : 0
   const showFront = ['RUNNING','PAUSING','PAUSED'].includes(status) && percent < 100
-  return <div className="shaco-pixel-meter" role="progressbar" data-status={status}
+  return <div className="shaco-progress-meter" role="progressbar" data-status={status}
     aria-label="已完成步骤" aria-valuemin={0} aria-valuemax={steps.length || 1} aria-valuenow={completed}
     aria-valuetext={completed + ' / ' + steps.length} style={{'--shaco-meter-done':percent + '%'}}>
-    <span className="shaco-pixel-fill"/>
-    {showFront && <span className="shaco-pixel-front" aria-hidden="true"><i/><i/><i/></span>}
+    <span className="shaco-progress-fill"/>
+    {showFront && <span className="shaco-progress-activity" aria-hidden="true"><span/></span>}
   </div>
 }
 
@@ -246,7 +245,7 @@ function ProgressFace({plan, controlPlan, executePlan, openDetails, editing}) {
         </div>
       </div>
       <div className="shaco-current-task" title={current?.title || current?.description}>{current ? caption + '：' + (current.title || current.description) : labels[plan.phase]}</div>
-      <PixelMeter steps={plan.steps} status={status}/>
+      <ProgressMeter steps={plan.steps} status={status}/>
       {error && <p role="alert">{error}</p>}
   </div>
 }

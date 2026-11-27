@@ -61,14 +61,14 @@ export function NotificationBell({tasks,readNotices,canOpenTask,openTask}){
     <button type="button" style={{anchorName}} className="shaco-notice-bell" title="任务通知" aria-label={'任务通知，'+unread.length+' 条未读'} aria-haspopup="dialog" aria-expanded={open}
       onPointerEnter={e=>{if(e.pointerType==='mouse')show()}} onPointerLeave={leave}
       onClick={()=>{if(pinned.current&&open)hide();else {pinned.current=true;show()}}}>
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M5 16l1.5-2V9a5.5 5.5 0 0 1 11 0v5L19 16v1H5zM10 20h4M12 2v1.5"/></svg>
+      <svg className="shaco-bell-glyph" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M4 17c2-2 2-5 2-8a6 6 0 1 1 12 0c0 3 0 6 2 8H4zM10 20a2 2 0 0 0 4 0"/></svg>
       {!!unread.length&&<b className="shaco-notice-count">{unread.length>99?'99+':unread.length}</b>}
     </button>
     {createPortal(<section ref={panel} style={{positionAnchor:anchorName}} popover="auto" className="shaco-notices" role="dialog" aria-label="自动化任务通知" onPointerEnter={cancelHide} onPointerLeave={leave}
       onPointerDownCapture={()=>{cancelHide();pinned.current=true}} onFocusCapture={cancelHide} onToggle={e=>{const shown=e.currentTarget.matches(':popover-open');setOpen(shown);if(!shown){pinned.current=false;setMenu(false);setError('')}}}>
       <header><strong>通知</strong>
         <span className="shaco-notice-filter" onPointerDown={()=>setMenu(false)}>
-          <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"><path d="M2 2.5h12L9.3 8v5.5l-2.6-1.4V8z"/></svg>
+          <svg className="shaco-filter-glyph" aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"><path d="M2 3h12l-5 6v4l-2-1V9z"/></svg>
           <select aria-label="筛选通知" value={filter} onChange={e=>setFilter(e.target.value)}>
             <option value="all">全部</option><option value="unread">未读</option>
             {Object.entries(types).map(([key,[label]])=><option key={key} value={key}>{label}</option>)}

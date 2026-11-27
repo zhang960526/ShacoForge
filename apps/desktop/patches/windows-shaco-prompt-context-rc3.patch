@@ -1,0 +1,604 @@
+diff --git a/packages/deliverables/deliverable-file-references/README.i18n.yaml b/packages/deliverables/deliverable-file-references/README.i18n.yaml
+index 34dd203..c4821ac 100644
+--- a/packages/deliverables/deliverable-file-references/README.i18n.yaml
++++ b/packages/deliverables/deliverable-file-references/README.i18n.yaml
+@@ -30,17 +30,17 @@
+   en: def6db96da0ca05a
+   zh: a0956e37e0a362c9
+ /deepseek-ai-dsh-deliverable-file-references/model-experience/file-reference-guidance/what-the-model-sees:
+-  en: 1dfb9b2c748c87fe
+-  zh: 9b4308986ae22e3a
++  en: 1c12ec5fde88d385
++  zh: 436b1ecc5255e9c2
+ /deepseek-ai-dsh-deliverable-file-references/model-experience/file-reference-guidance/what-the-model-sees/shared-guidance:
+   en: f6f9454c369cd5a2
+   zh: 127b54d86cdf0cd5
+ /deepseek-ai-dsh-deliverable-file-references/model-experience/file-reference-guidance/token-effect:
+-  en: f3c44754e5881a8d
+-  zh: cf72c0d320ee4881
++  en: b1e0d5ad2d94bc40
++  zh: 3cac39d66e286fc4
+ /deepseek-ai-dsh-deliverable-file-references/model-experience/file-reference-guidance/kv-cache-effect:
+-  en: a1a94134f784ac31
+-  zh: d763a15160ef4043
++  en: ca77d0b34bf01655
++  zh: 4ba92757a51bf7f7
+ /deepseek-ai-dsh-deliverable-file-references/known-limitations-and-deferred-work:
+   en: 8cf1186304d4f10b
+   zh: b38c0eb9558b3bdc
+diff --git a/packages/deliverables/deliverable-file-references/README.md b/packages/deliverables/deliverable-file-references/README.md
+index 2fe156d..149ea3b 100644
+--- a/packages/deliverables/deliverable-file-references/README.md
++++ b/packages/deliverables/deliverable-file-references/README.md
+@@ -62,21 +62,21 @@ The [plugin entry](src/index.ts) registers `ui:deliverable-file-references` at t
+ 
+ #### What the model sees
+ 
+-Each assembly includes the same static paragraph:
++The final sentence is included only when the step admits the present tool.
+ 
+ ##### Shared guidance
+ 
+ ```markdown
+-Prefer showing the primary results within your final response alongside a brief explanation. Use ![Description](<path/to/image.png>) when an image supports an explanation or comparison. Use [Description](<path/to/image.png>) when referring to an image or listing files. Enclose Markdown file destinations in angle brackets, especially paths containing spaces. Do not call present just to list edited source files, or run commands to check whether a diff view will appear. Use present to publish complete deliverables, including images, Office documents, spreadsheets, and slide decks, when separate access helps the user. Hosts that support file cards can show the presented file with preview and open actions. Avoid repeating results already shown inline unless the separate card adds useful access. Outside commands, configuration expressions, and code blocks, link every mention of an existing file, including repeats and tables, to its full path relative to the working directory or absolute; append #L24 or #L24-L30 to the target for known lines. Use the filename or a clear alias as the label, adding only enough parent directories to distinguish files; keep full paths out of labels. Default to the name alone; when precise locations matter, append :24 or :24–30, with no # or L in the line suffix.
++Show the main result inline. Link existing files as [name](<path>), using a full workspace-relative or absolute path and angle brackets for spaces. For known source lines append #L24 or #L24-L30 to the path. Embed images with ![description](<path>). Use present for completed deliverables when a separate file card helps; omit routine source edits.
+ ```
+ 
+ #### Token effect
+ 
+-One fixed paragraph while mounted, with no tool schema or extra model request.
++File and image links retain a short base paragraph. Publishing guidance follows tool availability.
+ 
+ #### KV Cache effect
+ 
+-The paragraph stays at first-party order 9000 across turns. Mounting, removing, or changing it changes the assembled prompt prefix; it adds no per-turn values.
++The paragraph stays at first-party order 9000 across turns. Mounting, removing, or changing it changes the assembled prompt prefix; the optional sentence also changes with present availability.
+ 
+ ## Known Limitations and Deferred Work
+ 
+diff --git a/packages/deliverables/deliverable-file-references/README.zh.md b/packages/deliverables/deliverable-file-references/README.zh.md
+index 46eb1c0..3c35c6a 100644
+--- a/packages/deliverables/deliverable-file-references/README.zh.md
++++ b/packages/deliverables/deliverable-file-references/README.zh.md
+@@ -62,21 +62,21 @@ Web 和 `sdk` bundle 独立于 `present` 工具挂载本插件。自定义组合
+ 
+ #### 模型看到的内容
+ 
+-每次组装均包含同一个静态段落：
++只有本步可使用 present 工具时才包含示例末句。
+ 
+ ##### 共用指导
+ 
+ ```markdown
+-Prefer showing the primary results within your final response alongside a brief explanation. Use ![Description](<path/to/image.png>) when an image supports an explanation or comparison. Use [Description](<path/to/image.png>) when referring to an image or listing files. Enclose Markdown file destinations in angle brackets, especially paths containing spaces. Do not call present just to list edited source files, or run commands to check whether a diff view will appear. Use present to publish complete deliverables, including images, Office documents, spreadsheets, and slide decks, when separate access helps the user. Hosts that support file cards can show the presented file with preview and open actions. Avoid repeating results already shown inline unless the separate card adds useful access. Outside commands, configuration expressions, and code blocks, link every mention of an existing file, including repeats and tables, to its full path relative to the working directory or absolute; append #L24 or #L24-L30 to the target for known lines. Use the filename or a clear alias as the label, adding only enough parent directories to distinguish files; keep full paths out of labels. Default to the name alone; when precise locations matter, append :24 or :24–30, with no # or L in the line suffix.
++Show the main result inline. Link existing files as [name](<path>), using a full workspace-relative or absolute path and angle brackets for spaces. For known source lines append #L24 or #L24-L30 to the path. Embed images with ![description](<path>). Use present for completed deliverables when a separate file card helps; omit routine source edits.
+ ```
+ 
+ #### Token 影响
+ 
+-挂载期间增加一个固定段落，不增加工具 schema 或额外模型请求。
++文件和图片链接使用简短的公共段落，交付件发布说明随本步工具可用性变化。
+ 
+ #### KV Cache 影响
+ 
+-该段落跨轮次保持 first-party 顺序 9000。挂载、移除或修改它会改变组装后的提示词前缀；它不增加逐轮变化的值。
++该段落跨轮次保持 first-party 顺序 9000。挂载、移除或修改它会改变组装后的提示词前缀；present 的可用性也会改变末句。
+ 
+ ## 已知限制与延期工作
+ 
+diff --git a/packages/deliverables/deliverable-file-references/package.json b/packages/deliverables/deliverable-file-references/package.json
+index 04e74b3..bb0bb03 100644
+--- a/packages/deliverables/deliverable-file-references/package.json
++++ b/packages/deliverables/deliverable-file-references/package.json
+@@ -37,6 +37,7 @@
+   },
+   "devDependencies": {
+     "@deepseek-ai/cordis": "workspace:~",
+-    "@deepseek-ai/dsh-system-prompt": "workspace:*"
++    "@deepseek-ai/dsh-system-prompt": "workspace:*",
++    "@deepseek-ai/dsh-tools": "workspace:*"
+   }
+ }
+diff --git a/packages/deliverables/deliverable-file-references/src/index.ts b/packages/deliverables/deliverable-file-references/src/index.ts
+index 14dced3..d714993 100644
+--- a/packages/deliverables/deliverable-file-references/src/index.ts
++++ b/packages/deliverables/deliverable-file-references/src/index.ts
+@@ -1,6 +1,7 @@
+ /** Shared file-delivery guidance for clients that render desktop-style file references. */
+ import type { Context } from '@deepseek-ai/cordis'
+ import type {} from '@deepseek-ai/dsh-system-prompt'
++import type {} from '@deepseek-ai/dsh-tools'
+ 
+ /** Stable Loader identity. */
+ export const name = 'deliverable-file-references'
+@@ -9,13 +10,8 @@ export const name = 'deliverable-file-references'
+ export const inject = ['systemPrompt']
+ 
+ /** Static Web guidance for primary outputs and existing-file references. */
+-const FILE_REFERENCE_PROMPT = 'Prefer showing the primary results within your final response alongside a brief explanation. '
+-  + 'Use ![Description](<path/to/image.png>) when an image supports an explanation or comparison. Use [Description](<path/to/image.png>) when referring to an image or listing files. Enclose Markdown file destinations in angle brackets, especially paths containing spaces. '
+-  + 'Do not call present just to list edited source files, or run commands to check whether a diff view will appear. '
+-  + 'Use present to publish complete deliverables, including images, Office documents, spreadsheets, and slide decks, when separate access helps the user. Hosts that support file cards can show the presented file with preview and open actions. '
+-  + 'Avoid repeating results already shown inline unless the separate card adds useful access. '
+-  + 'Outside commands, configuration expressions, and code blocks, link every mention of an existing file, including repeats and tables, to its full path relative to the working directory or absolute; append #L24 or #L24-L30 to the target for known lines. '
+-  + 'Use the filename or a clear alias as the label, adding only enough parent directories to distinguish files; keep full paths out of labels. Default to the name alone; when precise locations matter, append :24 or :24–30, with no # or L in the line suffix.'
++const FILE_REFERENCE_PROMPT = 'Show the main result inline. Link existing files as [name](<path>), using a full workspace-relative or absolute path and angle brackets for spaces. For known source lines append #L24 or #L24-L30 to the path. Embed images with ![description](<path>).'
++const PRESENT_GUIDANCE = ' Use present for completed deliverables when a separate file card helps; omit routine source edits.'
+ 
+ /**
+  * Register the desktop file-reference guidance without mounting a GUI.
+@@ -25,6 +21,7 @@ export function apply(ctx: Context): void {
+   ctx.systemPrompt.section({
+     name: 'ui:deliverable-file-references',
+     order: ctx.systemPrompt.getSectionOrder('DELIVERABLE_FILE_REFERENCES'),
+-    text: FILE_REFERENCE_PROMPT,
++    text: ({ scope, toolSet }) => ctx.get('tools')?.get('present', scope, toolSet)
++      ? FILE_REFERENCE_PROMPT + PRESENT_GUIDANCE : FILE_REFERENCE_PROMPT,
+   })
+ }
+diff --git a/packages/deliverables/deliverable-file-references/tests/prompt.spec.ts b/packages/deliverables/deliverable-file-references/tests/prompt.spec.ts
+index b9a6c07..ed3e0db 100644
+--- a/packages/deliverables/deliverable-file-references/tests/prompt.spec.ts
++++ b/packages/deliverables/deliverable-file-references/tests/prompt.spec.ts
+@@ -22,7 +22,7 @@ describe('desktop file-reference prompt', () => {
+ 
+     const section = (await ctx.systemPrompt.assemble()).sections
+       .find(entry => entry.name === 'ui:deliverable-file-references')
+-    expect(section?.text).toMatchInlineSnapshot('"Prefer showing the primary results within your final response alongside a brief explanation. Use ![Description](<path/to/image.png>) when an image supports an explanation or comparison. Use [Description](<path/to/image.png>) when referring to an image or listing files. Enclose Markdown file destinations in angle brackets, especially paths containing spaces. Do not call present just to list edited source files, or run commands to check whether a diff view will appear. Use present to publish complete deliverables, including images, Office documents, spreadsheets, and slide decks, when separate access helps the user. Hosts that support file cards can show the presented file with preview and open actions. Avoid repeating results already shown inline unless the separate card adds useful access. Outside commands, configuration expressions, and code blocks, link every mention of an existing file, including repeats and tables, to its full path relative to the working directory or absolute; append #L24 or #L24-L30 to the target for known lines. Use the filename or a clear alias as the label, adding only enough parent directories to distinguish files; keep full paths out of labels. Default to the name alone; when precise locations matter, append :24 or :24–30, with no # or L in the line suffix."')
++    expect(section?.text).toBe("Show the main result inline. Link existing files as [name](<path>), using a full workspace-relative or absolute path and angle brackets for spaces. For known source lines append #L24 or #L24-L30 to the path. Embed images with ![description](<path>).")
+ 
+     // Only live request pins track current guidance; seeded sessions retain their recorded prompt.
+     for (const scenario of ['fresh-round-trip', 'ptc-round']) {
+diff --git a/packages/deliverables/deliverable-file-references/tsconfig.json b/packages/deliverables/deliverable-file-references/tsconfig.json
+index 02b4b9b..38972a6 100644
+--- a/packages/deliverables/deliverable-file-references/tsconfig.json
++++ b/packages/deliverables/deliverable-file-references/tsconfig.json
+@@ -13,6 +13,9 @@
+     },
+     {
+       "path": "../../core/system-prompt"
++    },
++    {
++      "path": "../../core/tools"
+     }
+   ]
+ }
+diff --git a/packages/goal/tool-goal/README.i18n.yaml b/packages/goal/tool-goal/README.i18n.yaml
+index 62dd403..8d12898 100644
+--- a/packages/goal/tool-goal/README.i18n.yaml
++++ b/packages/goal/tool-goal/README.i18n.yaml
+@@ -54,8 +54,8 @@
+   en: 452e35a67b130e54
+   zh: ad6030b6cb0eaabc
+ /deepseek-ai-dsh-tool-goal/model-experience/system-prompt/token-effect:
+-  en: 0ca47969efda70ab
+-  zh: bfb6dd046182bcfe
++  en: a9537c7e93592413
++  zh: bff6bd3b518944ad
+ /deepseek-ai-dsh-tool-goal/model-experience/system-prompt/kv-cache-effect:
+   en: 1228efe95b389486
+   zh: 0eb2e21c6ab3bc33
+diff --git a/packages/goal/tool-goal/README.md b/packages/goal/tool-goal/README.md
+index 5ace2db..6e58745 100644
+--- a/packages/goal/tool-goal/README.md
++++ b/packages/goal/tool-goal/README.md
+@@ -118,6 +118,8 @@ create_goal may infer goal intent from a direct human request in any language. A
+ 
+ #### Token effect
+ 
++Operation guidance follows the capabilities admitted for this step, including scope restrictions and registration conditions.
++
+ Small fixed input cost on every request where this plugin's prompt registration is in scope.
+ 
+ #### KV Cache effect
+diff --git a/packages/goal/tool-goal/README.zh.md b/packages/goal/tool-goal/README.zh.md
+index bdfd418..cab94f9 100644
+--- a/packages/goal/tool-goal/README.zh.md
++++ b/packages/goal/tool-goal/README.zh.md
+@@ -118,6 +118,8 @@ create_goal may infer goal intent from a direct human request in any language. A
+ 
+ #### Token 影响
+ 
++操作说明按本步准入的底层工具生成，作用域限制和条件准入均生效。
++
+ 此插件的提示词注册位于请求范围内时，每次请求都会产生少量固定输入成本。
+ 
+ #### KV Cache 影响
+diff --git a/packages/goal/tool-goal/src/index.ts b/packages/goal/tool-goal/src/index.ts
+index c7a4fb1..b0a52bb 100644
+--- a/packages/goal/tool-goal/src/index.ts
++++ b/packages/goal/tool-goal/src/index.ts
+@@ -112,9 +112,8 @@ const GOAL_VALUE_SCHEMA = {
+ } as const
+ 
+ /** Render policy guidance with its deployment-selected blocked threshold. */
+-function guidance(blockedAfter: number): string {
+-  return 'create_goal may infer goal intent from a direct human request in any language. '
+-    + 'After session resume or fork, an active goal is disarmed: when '
++function updateGuidance(blockedAfter: number): string {
++  return 'After session resume or fork, an active goal is disarmed: when '
+     + 'a human asks to continue or resume in any wording or language, use update_goal action '
+     + 'resume to rearm it. Mark complete only when the objective is actually achieved. Mark '
+     + `blocked only after the same blocking condition persists for at least ${blockedAfter} `
+@@ -189,7 +188,17 @@ export function apply(ctx: Context, config: Config): void {
+   ctx.systemPrompt.section({
+     name: 'tool:goal',
+     order: ctx.systemPrompt.getSectionOrder('TOOL_GOAL'),
+-    text: guidance(resolved.blockedAfterConsecutiveRounds),
++    text: ({ scope, toolSet }) => {
++      const parts: string[] = []
++      if (ctx.tools.get('create_goal', scope, toolSet)) {
++        parts.push('create_goal may infer goal intent from a direct human request in any language.')
++      }
++      if (ctx.tools.get('update_goal', scope, toolSet)) {
++        parts.push(updateGuidance(resolved.blockedAfterConsecutiveRounds))
++      }
++      if (!parts.length && ctx.tools.get('get_goal', scope, toolSet)) return 'Use get_goal to read the current goal.'
++      return parts.join(' ')
++    },
+   })
+ 
+   ctx.tools.register(defineTool({
+diff --git a/packages/jobs/tool-jobs/README.i18n.yaml b/packages/jobs/tool-jobs/README.i18n.yaml
+index 7d88363..0cae877 100644
+--- a/packages/jobs/tool-jobs/README.i18n.yaml
++++ b/packages/jobs/tool-jobs/README.i18n.yaml
+@@ -60,8 +60,8 @@
+   en: 3d751cf8e40e220f
+   zh: 91df3ed91d02b5f2
+ /deepseek-ai-dsh-tool-jobs/model-experience/system-prompt/token-effect:
+-  en: 544674c70d5e5e0f
+-  zh: eec61a623f4cfc13
++  en: 1977302d1e927a76
++  zh: 4d638a2d565f56ec
+ /deepseek-ai-dsh-tool-jobs/model-experience/system-prompt/kv-cache-effect:
+   en: 13e7c6007bf6b5dc
+   zh: 9663c65441f0a3f0
+diff --git a/packages/jobs/tool-jobs/README.md b/packages/jobs/tool-jobs/README.md
+index 870d49b..fa06e04 100644
+--- a/packages/jobs/tool-jobs/README.md
++++ b/packages/jobs/tool-jobs/README.md
+@@ -134,6 +134,8 @@ Track every background job id you start. You are notified in-session when a job
+ 
+ #### Token effect
+ 
++Operation guidance follows the capabilities admitted for this step, including scope restrictions and registration conditions.
++
+ Small fixed input cost per request while active.
+ 
+ #### KV Cache effect
+diff --git a/packages/jobs/tool-jobs/README.zh.md b/packages/jobs/tool-jobs/README.zh.md
+index 7b33aa7..979e6cc 100644
+--- a/packages/jobs/tool-jobs/README.zh.md
++++ b/packages/jobs/tool-jobs/README.zh.md
+@@ -134,6 +134,8 @@ Track every background job id you start. You are notified in-session when a job
+ 
+ #### Token 影响
+ 
++操作说明按本步准入的底层工具生成，作用域限制和条件准入均生效。
++
+ 激活期间，每次请求都会产生少量固定的输入 token 开销。
+ 
+ #### KV Cache 影响
+diff --git a/packages/jobs/tool-jobs/src/index.ts b/packages/jobs/tool-jobs/src/index.ts
+index 9148171..5739e51 100644
+--- a/packages/jobs/tool-jobs/src/index.ts
++++ b/packages/jobs/tool-jobs/src/index.ts
+@@ -316,7 +316,17 @@ export function apply(ctx: Context, config: Config): void {
+   ctx.systemPrompt.section({
+     name: 'tool:jobs',
+     order: ctx.systemPrompt.getSectionOrder('TOOL_JOBS'),
+-    text: 'Track every background job id you start. You are notified in-session when a job finishes — do not busy-poll or sleep on one; keep working on independent steps and do not duplicate a running job\'s work. Before giving a final answer, collect every still-relevant job with job_output (set wait: true only when you are genuinely blocked on it), and job_kill jobs that stopped mattering.',
++    text: ({ scope, toolSet }) => {
++      const list = ctx.tools.get('job_list', scope, toolSet)
++      const output = ctx.tools.get('job_output', scope, toolSet)
++      const kill = ctx.tools.get('job_kill', scope, toolSet)
++      if (!list && !output && !kill) return ''
++      const intro = 'Track every background job id you start. You are notified in-session when a job finishes — do not busy-poll or sleep on one; keep working on independent steps and do not duplicate a running job\'s work.'
++      if (output && kill) return intro + ' Before giving a final answer, collect every still-relevant job with job_output (set wait: true only when you are genuinely blocked on it), and job_kill jobs that stopped mattering.'
++      if (output) return intro + ' Collect relevant results with job_output; wait only when blocked.'
++      if (kill) return intro + ' Use job_kill to cancel jobs that stopped mattering.'
++      return intro + ' Use job_list to find your jobs.'
++    },
+   })
+ 
+   // Live jobs whose kill the model itself requested through `job_kill`: that
+diff --git a/packages/shell/tool-bash/README.i18n.yaml b/packages/shell/tool-bash/README.i18n.yaml
+index 95fd6ed..a8a99b5 100644
+--- a/packages/shell/tool-bash/README.i18n.yaml
++++ b/packages/shell/tool-bash/README.i18n.yaml
+@@ -66,8 +66,8 @@
+   en: 2d65d6ca9b82df1d
+   zh: 016a14eee33eba62
+ /deepseek-ai-dsh-tool-bash/model-experience/system-prompt/token-effect:
+-  en: a38d59e3e6d8a1c9
+-  zh: 96d60abecd38307b
++  en: 0d04237c2397fe0f
++  zh: 2c56a72e393ddf86
+ /deepseek-ai-dsh-tool-bash/model-experience/system-prompt/kv-cache-effect:
+   en: 06f29b209347522f
+   zh: 4dd39a5a3b738c59
+diff --git a/packages/shell/tool-bash/README.md b/packages/shell/tool-bash/README.md
+index 7c1a498..97f0c32 100644
+--- a/packages/shell/tool-bash/README.md
++++ b/packages/shell/tool-bash/README.md
+@@ -144,6 +144,8 @@ Check the [exit code: N] marker on every bash result; investigate failures befor
+ 
+ #### Token effect
+ 
++Operation guidance follows the capabilities admitted for this step, including scope restrictions and registration conditions.
++
+ Small fixed input cost per request while the plugin is active, unchanged by sandbox mode or mode switches.
+ 
+ #### KV Cache effect
+diff --git a/packages/shell/tool-bash/README.zh.md b/packages/shell/tool-bash/README.zh.md
+index 1e0f96c..85ede97 100644
+--- a/packages/shell/tool-bash/README.zh.md
++++ b/packages/shell/tool-bash/README.zh.md
+@@ -144,6 +144,8 @@ Check the [exit code: N] marker on every bash result; investigate failures befor
+ 
+ #### Token 影响
+ 
++操作说明按本步准入的底层工具生成，作用域限制和条件准入均生效。
++
+ 插件激活期间，每次请求都会产生少量固定的输入 token 开销，不随沙箱模式或模式切换而变。
+ 
+ #### KV Cache 影响
+diff --git a/packages/shell/tool-bash/src/index.ts b/packages/shell/tool-bash/src/index.ts
+index f3e8b14..9a49c77 100644
+--- a/packages/shell/tool-bash/src/index.ts
++++ b/packages/shell/tool-bash/src/index.ts
+@@ -270,7 +270,9 @@ export function apply(ctx: Context, config: Config = {}): void {
+   ctx.systemPrompt.section({
+     name: 'tool:bash',
+     order: ctx.systemPrompt.getSectionOrder('TOOL_BASH'),
+-    text: 'Check the [exit code: N] marker on every bash result; investigate failures before moving on.',
++    text: ({ scope, toolSet }) => ctx.tools.get('bash', scope, toolSet) === undefined
++      ? ''
++      : 'Check the [exit code: N] marker on every bash result; investigate failures before moving on.',
+   })
+ 
+   /**
+diff --git a/packages/shell/tool-pwsh/README.i18n.yaml b/packages/shell/tool-pwsh/README.i18n.yaml
+index e4c8f16..9aeac2d 100644
+--- a/packages/shell/tool-pwsh/README.i18n.yaml
++++ b/packages/shell/tool-pwsh/README.i18n.yaml
+@@ -63,8 +63,8 @@
+   en: de907562b460fc1b
+   zh: 2a398555cc929dd3
+ /deepseek-ai-dsh-tool-pwsh/model-experience/system-prompt/token-effect:
+-  en: 4fea242a5deec6d2
+-  zh: 8dcbe863eb960a4d
++  en: 13b8d1f96bb3261d
++  zh: e3294b5d08143e28
+ /deepseek-ai-dsh-tool-pwsh/model-experience/system-prompt/kv-cache-effect:
+   en: 3959f5f66ff2f4be
+   zh: 66636c0d90becdb1
+diff --git a/packages/shell/tool-pwsh/README.md b/packages/shell/tool-pwsh/README.md
+index ff35a80..4a9cbc4 100644
+--- a/packages/shell/tool-pwsh/README.md
++++ b/packages/shell/tool-pwsh/README.md
+@@ -136,6 +136,8 @@ Non-zero exits are reported as `[exit code: N]` markers; investigate failures be
+ 
+ #### Token effect
+ 
++Operation guidance follows the capabilities admitted for this step, including scope restrictions and registration conditions.
++
+ Small fixed input cost per request while the plugin is active.
+ 
+ #### KV Cache effect
+diff --git a/packages/shell/tool-pwsh/README.zh.md b/packages/shell/tool-pwsh/README.zh.md
+index 6225e8a..532f0e2 100644
+--- a/packages/shell/tool-pwsh/README.zh.md
++++ b/packages/shell/tool-pwsh/README.zh.md
+@@ -136,6 +136,8 @@ Non-zero exits are reported as `[exit code: N]` markers; investigate failures be
+ 
+ #### Token 影响
+ 
++操作说明按本步准入的底层工具生成，作用域限制和条件准入均生效。
++
+ 插件激活期间，每次请求都会产生少量固定的输入 token 开销。
+ 
+ #### KV Cache 影响
+diff --git a/packages/shell/tool-pwsh/src/index.ts b/packages/shell/tool-pwsh/src/index.ts
+index 1a5eac1..fb625b5 100644
+--- a/packages/shell/tool-pwsh/src/index.ts
++++ b/packages/shell/tool-pwsh/src/index.ts
+@@ -283,8 +283,10 @@ export function apply(ctx: Context, config: Config = {}): void {
+   ctx.systemPrompt.section({
+     name: 'tool:pwsh',
+     order: ctx.systemPrompt.getSectionOrder('TOOL_PWSH'),
+-    text: 'Non-zero exits are reported as `[exit code: N]` markers; investigate failures before moving on. '
+-      + 'On Windows a killed process settles as `[exit code: 1]` without a signal marker; treat a bare exit 1 after an interruption as a termination, not a command failure.',
++    text: ({ scope, toolSet }) => ctx.tools.get('pwsh', scope, toolSet) === undefined
++      ? ''
++      : 'Non-zero exits are reported as `[exit code: N]` markers; investigate failures before moving on. '
++        + 'On Windows a killed process settles as `[exit code: 1]` without a signal marker; treat a bare exit 1 after an interruption as a termination, not a command failure.',
+   })
+ 
+   /**
+diff --git a/packages/skill/tool-skill/README.i18n.yaml b/packages/skill/tool-skill/README.i18n.yaml
+index 6a9db2d..ded9d0c 100644
+--- a/packages/skill/tool-skill/README.i18n.yaml
++++ b/packages/skill/tool-skill/README.i18n.yaml
+@@ -69,8 +69,8 @@
+   en: 8ca9241e26124ce3
+   zh: d083f87eaae40e15
+ /deepseek-ai-dsh-tool-skill/model-experience/session-catalog/token-effect:
+-  en: 223a393b4d0d67d9
+-  zh: d3dc5d22337abecb
++  en: c53e124821ecf4bd
++  zh: 622f912c466d1177
+ /deepseek-ai-dsh-tool-skill/model-experience/session-catalog/kv-cache-effect:
+   en: e6e6758c96527e19
+   zh: 8f95e36da658c95a
+diff --git a/packages/skill/tool-skill/README.md b/packages/skill/tool-skill/README.md
+index ddf4072..4037c85 100644
+--- a/packages/skill/tool-skill/README.md
++++ b/packages/skill/tool-skill/README.md
+@@ -149,6 +149,8 @@ A user may also invoke a skill directly; its <skill_content> block then appears
+ 
+ #### Token effect
+ 
++A previously published catalog that becomes confirmed empty produces a short revocation. Incomplete discovery still carries its warning.
++
+ Repeated input cost scales with skill count and `catalogDescriptionMaxLength`; no initial catalog tokens are sent when discovery is complete and empty or the tool is hidden or shadowed. Each entry or completeness change adds one retained replacement message; incomplete discovery adds a warning.
+ 
+ #### KV Cache effect
+diff --git a/packages/skill/tool-skill/README.zh.md b/packages/skill/tool-skill/README.zh.md
+index f271918..c47fc26 100644
+--- a/packages/skill/tool-skill/README.zh.md
++++ b/packages/skill/tool-skill/README.zh.md
+@@ -149,6 +149,8 @@ A user may also invoke a skill directly; its <skill_content> block then appears
+ 
+ #### Token 影响
+ 
++先前已发布目录而本步确认目录为空时，只追加简短的撤销通知；发现不完整时仍给出警告。
++
+ 重复输入成本随 skill 数量和 `catalogDescriptionMaxLength` 增长；当发现完整且列表为空，或工具被隐藏或遮蔽时，不会发送初始目录 token。每次条目或完整性变化都会添加一条保留的替换消息；发现不完整时会附带警告。
+ 
+ #### KV Cache 影响
+diff --git a/packages/skill/tool-skill/src/index.ts b/packages/skill/tool-skill/src/index.ts
+index f08fb82..3218f17 100644
+--- a/packages/skill/tool-skill/src/index.ts
++++ b/packages/skill/tool-skill/src/index.ts
+@@ -289,9 +289,7 @@ function renderCatalogMessage(entries: SkillCatalogSource['entries'], incomplete
+ function renderCatalogUpdate(entries: SkillCatalogSource['entries'], incomplete: boolean): UserMessage {
+   const availability = entries.length === 0
+     ? [
+-      incomplete
+-        ? 'No skills could be confirmed in this discovery attempt. Do not use names from earlier skill catalogs.'
+-        : 'No skills are currently available through the `skill` tool. Do not use names from earlier skill catalogs.',
++      'No skills could be confirmed in this discovery attempt. Do not use names from earlier skill catalogs.',
+       'A user may still invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool for it.',
+     ]
+     : [
+@@ -301,7 +299,9 @@ function renderCatalogUpdate(entries: SkillCatalogSource['entries'], incomplete:
+   return createUserMessage({
+     content: [{
+       type: 'text',
+-      text: [
++      text: entries.length === 0 && !incomplete
++        ? '<system-reminder>No skills are currently available through the skill tool. Earlier catalogs no longer apply.</system-reminder>'
++        : [
+         '<system-reminder>',
+         incomplete
+           ? 'Skill discovery is incomplete. This catalog of currently available skills replaces every earlier available-skills list in this session:'
+diff --git a/packages/workflow/tool-workflow/README.i18n.yaml b/packages/workflow/tool-workflow/README.i18n.yaml
+index 8f30758..2564ad1 100644
+--- a/packages/workflow/tool-workflow/README.i18n.yaml
++++ b/packages/workflow/tool-workflow/README.i18n.yaml
+@@ -66,8 +66,8 @@
+   en: 214b61fe5bdb1097
+   zh: 2358fc753d21f12c
+ /deepseek-ai-dsh-tool-workflow/model-experience/system-prompt/token-effect:
+-  en: dab67480bfde6224
+-  zh: 85bbf18da3767aa7
++  en: 07a9cb6b98d25746
++  zh: b55a8add2d1f06c4
+ /deepseek-ai-dsh-tool-workflow/model-experience/system-prompt/kv-cache-effect:
+   en: 13e7c6007bf6b5dc
+   zh: 1690c361c6f07ba4
+diff --git a/packages/workflow/tool-workflow/README.md b/packages/workflow/tool-workflow/README.md
+index 5cdadb9..f5a8ccb 100644
+--- a/packages/workflow/tool-workflow/README.md
++++ b/packages/workflow/tool-workflow/README.md
+@@ -126,6 +126,8 @@ Use the <toolName> tool ONLY when the user explicitly asks for a workflow or for
+ 
+ #### Token effect
+ 
++Operation guidance follows the capabilities admitted for this step, including scope restrictions and registration conditions.
++
+ Small fixed guidance cost per request while the plugin is active.
+ 
+ #### KV Cache effect
+diff --git a/packages/workflow/tool-workflow/README.zh.md b/packages/workflow/tool-workflow/README.zh.md
+index dcc92b3..85ee8df 100644
+--- a/packages/workflow/tool-workflow/README.zh.md
++++ b/packages/workflow/tool-workflow/README.zh.md
+@@ -126,6 +126,8 @@ Use the <toolName> tool ONLY when the user explicitly asks for a workflow or for
+ 
+ #### Token 影响
+ 
++操作说明按本步准入的底层工具生成，作用域限制和条件准入均生效。
++
+ 插件启用期间，每个请求都会产生少量固定的指导 token 开销。
+ 
+ #### KV Cache 影响
+diff --git a/packages/workflow/tool-workflow/src/index.ts b/packages/workflow/tool-workflow/src/index.ts
+index 66fda2d..19c834b 100644
+--- a/packages/workflow/tool-workflow/src/index.ts
++++ b/packages/workflow/tool-workflow/src/index.ts
+@@ -326,7 +326,11 @@ export function apply(ctx: Context, config: Config): void {
+   ctx.systemPrompt.section({
+     name: `tool:${toolName}`,
+     order: ctx.systemPrompt.getSectionOrder('TOOL_WORKFLOW'),
+-    text: `Use the ${toolName} tool ONLY when the user explicitly asks for a workflow or for large multi-agent orchestration: you write a JavaScript script (the tool description documents the exact format) that fans work out across many subagents with phases and structured results. For one or two delegations, prefer plain subagent calls.`,
++    text: ({ scope, toolSet }) => ctx.tools.get(toolName, scope, toolSet) === undefined
++      ? ''
++      : `Use the ${toolName} tool ONLY when the user explicitly asks for a workflow or for large multi-agent orchestration: you write a JavaScript script (the tool description documents the exact format) that fans work out across many subagents with phases and structured results.`
++        + (ctx.tools.get('subagent', scope, toolSet) || ctx.tools.get('subagent_fork', scope, toolSet)
++          ? ' For one or two delegations, prefer plain subagent calls.' : ''),
+   })
+   ctx.tools.register(defineTool({
+     name: toolName,
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 9a84d64..a2894ce 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -8263,6 +8263,9 @@ importers:
+       '@deepseek-ai/dsh-system-prompt':
+         specifier: workspace:*
+         version: link:../../core/system-prompt
++      '@deepseek-ai/dsh-tools':
++        specifier: workspace:*
++        version: link:../../core/tools
+ 
+   packages/deliverables/tool-present:
+     dependencies:
+diff --git a/snapshots/sdk/desktop-context/system-prompt.expected.md b/snapshots/sdk/desktop-context/system-prompt.expected.md
+index 2306a64..bbbc5ca 100644
+--- a/snapshots/sdk/desktop-context/system-prompt.expected.md
++++ b/snapshots/sdk/desktop-context/system-prompt.expected.md
+@@ -34,4 +34,4 @@ Start independent delegations with `subagent` or `subagent_fork` together in one
+ 
+ Bash, formatters, code generators, and scripts can overwrite concurrent edits without conflict detection; coordinate their changes explicitly. The agent integrating the work must review the final diff and run relevant tests.
+ 
+-Prefer showing the primary results within your final response alongside a brief explanation. Use ![Description](<path/to/image.png>) when an image supports an explanation or comparison. Use [Description](<path/to/image.png>) when referring to an image or listing files. Enclose Markdown file destinations in angle brackets, especially paths containing spaces. Do not call present just to list edited source files, or run commands to check whether a diff view will appear. Use present to publish complete deliverables, including images, Office documents, spreadsheets, and slide decks, when separate access helps the user. Hosts that support file cards can show the presented file with preview and open actions. Avoid repeating results already shown inline unless the separate card adds useful access. Outside commands, configuration expressions, and code blocks, link every mention of an existing file, including repeats and tables, to its full path relative to the working directory or absolute; append #L24 or #L24-L30 to the target for known lines. Use the filename or a clear alias as the label, adding only enough parent directories to distinguish files; keep full paths out of labels. Default to the name alone; when precise locations matter, append :24 or :24–30, with no # or L in the line suffix.
++Show the main result inline. Link existing files as [name](<path>), using a full workspace-relative or absolute path and angle brackets for spaces. For known source lines append #L24 or #L24-L30 to the path. Embed images with ![description](<path>). Use present for completed deliverables when a separate file card helps; omit routine source edits.
+diff --git a/snapshots/sdk/desktop-ptc-context/system-prompt.expected.md b/snapshots/sdk/desktop-ptc-context/system-prompt.expected.md
+index 98d3bca..e1d2f3c 100644
+--- a/snapshots/sdk/desktop-ptc-context/system-prompt.expected.md
++++ b/snapshots/sdk/desktop-ptc-context/system-prompt.expected.md
+@@ -1617,4 +1617,4 @@ declare const tools: {
+ }
+ ```
+ 
+-Prefer showing the primary results within your final response alongside a brief explanation. Use ![Description](<path/to/image.png>) when an image supports an explanation or comparison. Use [Description](<path/to/image.png>) when referring to an image or listing files. Enclose Markdown file destinations in angle brackets, especially paths containing spaces. Do not call present just to list edited source files, or run commands to check whether a diff view will appear. Use present to publish complete deliverables, including images, Office documents, spreadsheets, and slide decks, when separate access helps the user. Hosts that support file cards can show the presented file with preview and open actions. Avoid repeating results already shown inline unless the separate card adds useful access. Outside commands, configuration expressions, and code blocks, link every mention of an existing file, including repeats and tables, to its full path relative to the working directory or absolute; append #L24 or #L24-L30 to the target for known lines. Use the filename or a clear alias as the label, adding only enough parent directories to distinguish files; keep full paths out of labels. Default to the name alone; when precise locations matter, append :24 or :24–30, with no # or L in the line suffix.
++Show the main result inline. Link existing files as [name](<path>), using a full workspace-relative or absolute path and angle brackets for spaces. For known source lines append #L24 or #L24-L30 to the path. Embed images with ![description](<path>). Use present for completed deliverables when a separate file card helps; omit routine source edits.
+diff --git a/snapshots/web/fresh-round-trip/system-prompt.expected.md b/snapshots/web/fresh-round-trip/system-prompt.expected.md
+index 29c70a8..45c407a 100644
+--- a/snapshots/web/fresh-round-trip/system-prompt.expected.md
++++ b/snapshots/web/fresh-round-trip/system-prompt.expected.md
+@@ -34,7 +34,7 @@ Start independent delegations with `subagent` or `subagent_fork` together in one
+ 
+ Bash, formatters, code generators, and scripts can overwrite concurrent edits without conflict detection; coordinate their changes explicitly. The agent integrating the work must review the final diff and run relevant tests.
+ 
+-Prefer showing the primary results within your final response alongside a brief explanation. Use ![Description](<path/to/image.png>) when an image supports an explanation or comparison. Use [Description](<path/to/image.png>) when referring to an image or listing files. Enclose Markdown file destinations in angle brackets, especially paths containing spaces. Do not call present just to list edited source files, or run commands to check whether a diff view will appear. Use present to publish complete deliverables, including images, Office documents, spreadsheets, and slide decks, when separate access helps the user. Hosts that support file cards can show the presented file with preview and open actions. Avoid repeating results already shown inline unless the separate card adds useful access. Outside commands, configuration expressions, and code blocks, link every mention of an existing file, including repeats and tables, to its full path relative to the working directory or absolute; append #L24 or #L24-L30 to the target for known lines. Use the filename or a clear alias as the label, adding only enough parent directories to distinguish files; keep full paths out of labels. Default to the name alone; when precise locations matter, append :24 or :24–30, with no # or L in the line suffix.
++Show the main result inline. Link existing files as [name](<path>), using a full workspace-relative or absolute path and angle brackets for spaces. For known source lines append #L24 or #L24-L30 to the path. Embed images with ![description](<path>). Use present for completed deliverables when a separate file card helps; omit routine source edits.
+ 
+ The runtime context names the DeepSeek Harness implementation checkout. The checkout location and current working directory are separate values and may differ; never infer the working directory from the checkout path. Use pwd to determine the current working directory. Use this checkout only to inspect or extend DSH itself.
+ 
+diff --git a/snapshots/web/ptc-round/system-prompt.expected.md b/snapshots/web/ptc-round/system-prompt.expected.md
+index 9e8a34b..12b658f 100644
+--- a/snapshots/web/ptc-round/system-prompt.expected.md
++++ b/snapshots/web/ptc-round/system-prompt.expected.md
+@@ -1536,7 +1536,7 @@ declare const tools: {
+ }
+ ```
+ 
+-Prefer showing the primary results within your final response alongside a brief explanation. Use ![Description](<path/to/image.png>) when an image supports an explanation or comparison. Use [Description](<path/to/image.png>) when referring to an image or listing files. Enclose Markdown file destinations in angle brackets, especially paths containing spaces. Do not call present just to list edited source files, or run commands to check whether a diff view will appear. Use present to publish complete deliverables, including images, Office documents, spreadsheets, and slide decks, when separate access helps the user. Hosts that support file cards can show the presented file with preview and open actions. Avoid repeating results already shown inline unless the separate card adds useful access. Outside commands, configuration expressions, and code blocks, link every mention of an existing file, including repeats and tables, to its full path relative to the working directory or absolute; append #L24 or #L24-L30 to the target for known lines. Use the filename or a clear alias as the label, adding only enough parent directories to distinguish files; keep full paths out of labels. Default to the name alone; when precise locations matter, append :24 or :24–30, with no # or L in the line suffix.
++Show the main result inline. Link existing files as [name](<path>), using a full workspace-relative or absolute path and angle brackets for spaces. For known source lines append #L24 or #L24-L30 to the path. Embed images with ![description](<path>). Use present for completed deliverables when a separate file card helps; omit routine source edits.
+ 
+ The runtime context names the DeepSeek Harness implementation checkout. The checkout location and current working directory are separate values and may differ; never infer the working directory from the checkout path. Use pwd to determine the current working directory. Use this checkout only to inspect or extend DSH itself.
+ 

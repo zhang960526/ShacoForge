@@ -1,6 +1,8 @@
 {
-  "name": "@shaco-forge/harness-ui-customization",
-  "version": "0.3.4",
+  "name": "@shaco-forge/shaco-group-chat",
+  "version": "0.6.1",
+  "description": "Shaco 多 Agent 群聊",
+  "private": true,
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -8,7 +10,11 @@
     "./client": "./lib/client.js",
     "./package.json": "./package.json"
   },
-  "files": ["cordis.patch.yml", "lib/index.js", "lib/client.js"],
+  "files": [
+    "cordis.patch.yml",
+    "lib",
+    "THIRD-PARTY-NOTICES.txt"
+  ],
   "engines": {
     "dsh": "0.2.2-rc.3",
     "node": ">=24.9.0"
@@ -26,8 +32,16 @@
       "inject": [
         "@deepseek-ai/dsh-client-ui-renderer",
         "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-primitives",
+        "@deepseek-ai/dsh-client-ui-context-menu",
         "@deepseek-ai/dsh-client-ui-conversation",
-        "@deepseek-ai/dsh-client-ui-theme"
+        "@deepseek-ai/dsh-client-ui-approval",
+        "@deepseek-ai/dsh-client-ui-model-selection",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-file-upload"
       ]
     }
   },
