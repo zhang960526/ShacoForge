@@ -2,6 +2,16 @@
 
 STATUS = INITIALIZED / OWNER_ACCEPTED
 
+## 当前 Windows Desktop 基线 · 2026-11-27
+
+ShacoForge 当前候选为 `S5-builtin-01b/win-unpacked/ShacoForge.exe`，固定底座为 DeepSeek Harness `0.2.2-rc.3`，沿用原 App ID 及数据目录。
+
+- S-Pixel 0.1.27 随 Runtime 加载，默认启用，普通插件页隐藏，Host 拒绝停用及卸载。
+- S-Auto 0.5.9 和 S-Group 0.6.1 在新 Profile 首次离线安装并启用，已有 Profile 尊重原安装和启停选择。
+- S-Codex 0.2.1 源码保留，可独立安装。Desktop 默认包未携带该插件或 Codex CLI，已有独立安装继续沿用。
+
+SF-BUILTIN-PLUGIN-POLICY-FINAL-01 的官方构建、包内 Smoke 和实际 Desktop 隔离验收通过。验收覆盖新 Profile 和含历史插件、模型配置及用户数据的旧 Profile。当前阶段源码交 Architecture Owner 验收。[构建回执](../../../Shaco-Forge-Test/runs/SF-BUILTIN-PLUGIN-POLICY-FINAL-01/build-result.json) · [Desktop 验收](../../../Shaco-Forge-Test/runs/SF-BUILTIN-PLUGIN-POLICY-FINAL-01/desktop-acceptance.json)
+
 ## V2.2 多 Agent 聊天室 · 2026-11-25
 
 Owner 已接受 0.3.1 并关闭 S4 开发范围，正式 Desktop 升级兼容性留待产品验收。S3 群聊 0.4.0 已实现按稳定成员身份有限接话、原生停止、可撤回队列、群内审批和成员管理。隔离宿主验证了三成员真实六次接话、0.3.1 旧群成员 Session 的侧栏隐藏与启停恢复，以及 S4 长会话回归。S2、S3 保持开放，交 Owner 验收。[S3 安装包与运行证据](../../../Shaco-Forge-Test/runs/V22-S3-GROUP-COLLABORATION-01/report.md)

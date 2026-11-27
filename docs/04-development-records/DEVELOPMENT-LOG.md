@@ -46,3 +46,7 @@ V22-UI-THEME-DECOUPLING-01 移除 Braun 源码 Bundle。Desktop 最末装配补�
 ## 2026-11-27 · RC3 原生提示词精简 STP 01B
 
 已装配七个原生模块。在相同历史前缀和双工具面上，当前系统提示从 3,577 降到 1,019 个字符，完整空目录撤销从 459 降到 126 个字符。Windows 目录包、包内 Smoke、普通及 PTC 组装和定向用例通过。新版 Token 用量待实测。[验收回执](../../../Shaco-Forge-Test/runs/SF-RC3-PROMPT-CONTEXT-IMPLEMENTATION-01/REPORT.md)
+
+## 2026-11-27 · V2.2 Desktop 最终装配
+
+SF-BUILTIN-PLUGIN-POLICY-FINAL-01 复用安装级品牌保护和 Profile 首装回执，交付 ShacoForge 目录候选 S5-builtin-01b。S-Pixel 0.1.27 为系统插件，S-Auto 0.5.9 与 S-Group 0.6.1 为可管理的默认业务插件，S-Codex 0.2.1 按需独立安装。官方构建、包内 Smoke、新旧隔离 Profile 启动及 Host 管理接口检查通过。旧轻像素停用覆盖下的品牌回退已纠正并复验。[验收记录](../../../Shaco-Forge-Test/runs/SF-BUILTIN-PLUGIN-POLICY-FINAL-01/desktop-acceptance.json) · [封包清单](../../../Shaco-Forge-Test/runs/SF-BUILTIN-PLUGIN-POLICY-FINAL-01/final-package-check.json)

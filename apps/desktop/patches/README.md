@@ -134,3 +134,5 @@ if ($LASTEXITCODE -ne 0) { throw 'Packaging patch reverse check failed' }
 最后应用 [windows-shaco-retire-braun-rc3.patch](windows-shaco-retire-braun-rc3.patch)。它将随包归档更新为轻像素 0.1.21 与自动化 0.5.9，并在 Desktop Profile 锁内清理旧 Braun 的依赖及选择。历史前置补丁继续原样复放。补丁 SHA-256 为 `5f583474607f9e2817fc156d5f488a99f246c31c8d6f6ef9de7896894ed47dd8`。[复放与离线安装验证](../../../../Shaco-Forge-Test/runs/V22-UI-THEME-DECOUPLING-01/assembly.json)
 
 随后应用 [windows-shaco-prompt-context-rc3.patch](windows-shaco-prompt-context-rc3.patch)。原生 PowerShell、Bash、Jobs、Goal 与 Workflow 说明按本步准入工具生成；文件链接指引保持常驻，present 指引按需加入。完整空技能目录用简短通知撤销旧目录。补丁 SHA-256 为 `adb78e82d1d5a881a505e36ceecdd0d781798aab77a9eee0aab225af9c2beac8`。
+
+随后应用 [windows-shacoforge-builtin-plugin-policy-rc3.patch](windows-shacoforge-builtin-plugin-policy-rc3.patch)。Windows 产品显示名为 ShacoForge，沿用原 App ID 和数据目录。S-Pixel 0.1.27 通过安装级 Runtime 装配，默认启用，在普通管理列表隐藏并拒绝停用或卸载。S-Auto 0.5.9 与 S-Group 0.6.1 通过现有 Profile 首装回执离线安装和启用。既有 Profile 保留插件选择和独立安装的 S-Codex。补丁 SHA-256 为 `624049bcf86c7d5040921f0f734d2088b0673f20d2e36cadf17b64921c857469`。

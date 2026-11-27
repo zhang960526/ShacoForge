@@ -1,18 +1,18 @@
-# Shaco Forge Windows 桌面版启动与打包
+# ShacoForge Windows 桌面版启动与打包
 
-适用于 Shaco Forge 0.1 的 Windows x64 本地构建。Windows 技术版本为 `0.1.0`，App ID 为 `com.shacoforge.desktop`，内部 Harness 为 `0.2.2-rc.3`。下文的本机路径以 `C:\Project\Shaco-Forge-V2.0` 为根。
+适用于 ShacoForge 0.1 的 Windows x64 本地构建。Windows 技术版本为 `0.1.0`，App ID 为 `com.shacoforge.desktop`，内部 Harness 为 `0.2.2-rc.3`。下文的本机路径以 `C:\Project\Shaco-Forge-V2.0` 为根。
 
 ## 直接打开产品
 
-双击 `Shaco-Forge-Test\artifacts\S5-prompt-01b\win-unpacked\Shaco Forge.exe`。也可以在 PowerShell 执行：
+双击 `Shaco-Forge-Test\artifacts\S5-builtin-01b\win-unpacked\ShacoForge.exe`。也可以在 PowerShell 执行：
 
 ```powershell
-& 'C:\Project\Shaco-Forge-V2.0\Shaco-Forge-Test\artifacts\S5-prompt-01b\win-unpacked\Shaco Forge.exe'
+& 'C:\Project\Shaco-Forge-V2.0\Shaco-Forge-Test\artifacts\S5-builtin-01b\win-unpacked\ShacoForge.exe'
 ```
 
-保留整个 `win-unpacked` 目录。EXE 启动时还会读取旁边的 `resources\app.asar`、Runtime 和 Electron 文件。进程启动后，Host 就绪会自动进入 Workspace，新配置默认启用轻像素 UI 与自动化任务插件。普通启动使用当前用户的 `%APPDATA%\Shaco Forge`。已安装版本可以从开始菜单的 **Shaco Forge** 启动。
+保留整个 `win-unpacked` 目录。EXE 启动时还会读取旁边的 `resources\app.asar`、Runtime 和 Electron 文件。进程启动后，Host 就绪会自动进入 Workspace，普通启动沿用当前用户的 `%APPDATA%\Shaco Forge`。
 
-本次 S5-prompt-01b 目录版沿用 S5-userplugins 的随包插件，版本为轻像素 UI 0.1.16 和自动化任务 0.5.7。按当前源码的退役补丁重建时，随包版本为 0.1.21 和 0.5.9。首次启动离线安装到用户 Profile；在「插件」页可停用或卸载。要更换本地版本，可卸载旧版后通过「添加插件」选择新 .tgz。卸载后重启会保留该选择。随包安装文件位于 `win-unpacked\resources\default-plugins`。
+S-Pixel 0.1.27 在 Runtime 中随产品加载，默认启用，普通插件页不展示。S-Auto 0.5.9 和 S-Group 0.6.1 位于 `resources\default-plugins`，新 Profile 首次启动时离线安装并启用。已有 Profile 的业务插件及启停选择由用户管理。S-Codex 0.2.1 可按需独立安装，已装版本沿用。 [官方构建回执](../../../Shaco-Forge-Test/runs/SF-BUILTIN-PLUGIN-POLICY-FINAL-01/build-result.json) · [隔离 Desktop 验收](../../../Shaco-Forge-Test/runs/SF-BUILTIN-PLUGIN-POLICY-FINAL-01/desktop-acceptance.json)
 
 Windows Workspace 的时钟入口和调度页显示「定时任务」。[新旧包文案核对](../../../Shaco-Forge-Test/runs/V20-WORKSPACE-SCHEDULE-LABEL-01/package-labels.json) · [目录包构建回执](../../../Shaco-Forge-Test/runs/V20-WORKSPACE-SCHEDULE-LABEL-01/build-result.json)
 
