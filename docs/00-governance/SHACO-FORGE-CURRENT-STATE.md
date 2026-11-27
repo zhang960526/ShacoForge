@@ -12,6 +12,12 @@ ShacoForge 当前候选为 `S5-builtin-01b/win-unpacked/ShacoForge.exe`，固定
 
 SF-BUILTIN-PLUGIN-POLICY-FINAL-01 的官方构建、包内 Smoke 和实际 Desktop 隔离验收通过。验收覆盖新 Profile 和含历史插件、模型配置及用户数据的旧 Profile。当前阶段源码交 Architecture Owner 验收。[构建回执](../../../Shaco-Forge-Test/runs/SF-BUILTIN-PLUGIN-POLICY-FINAL-01/build-result.json) · [Desktop 验收](../../../Shaco-Forge-Test/runs/SF-BUILTIN-PLUGIN-POLICY-FINAL-01/desktop-acceptance.json)
 
+## GitHub 源码与插件发布仓库
+
+SF-STANDALONE-PLUGIN-REPOSITORIES-01 将产品主仓从 Shaco-Forge 改名为 [ShacoForge](https://github.com/zhang960526/ShacoForge)，保留仓库 ID 1469601266、Private 属性及默认 main 分支。本地产品目录沿用原路径，origin 指向 https://github.com/zhang960526/ShacoForge.git。
+
+主仓是三个业务插件的唯一源码维护来源。[S-Auto](https://github.com/zhang960526/S-Auto)、[S-Group](https://github.com/zhang960526/S-Group) 和 [S-Codex](https://github.com/zhang960526/S-Codex) 是对应的私有发布仓。首期从主仓提交 fc67f7b1d38c5b7f3b4a502e90e5ef6e42878eea 的插件子目录导出。构建、安装和后续单向同步命令见各发布仓 README。S-Pixel 沿用主仓装配。
+
 ## V2.2 多 Agent 聊天室 · 2026-11-25
 
 Owner 已接受 0.3.1 并关闭 S4 开发范围，正式 Desktop 升级兼容性留待产品验收。S3 群聊 0.4.0 已实现按稳定成员身份有限接话、原生停止、可撤回队列、群内审批和成员管理。隔离宿主验证了三成员真实六次接话、0.3.1 旧群成员 Session 的侧栏隐藏与启停恢复，以及 S4 长会话回归。S2、S3 保持开放，交 Owner 验收。[S3 安装包与运行证据](../../../Shaco-Forge-Test/runs/V22-S3-GROUP-COLLABORATION-01/report.md)
@@ -121,7 +127,7 @@ Owner 已核验并接受规范主体。[V2.2 多Agent聊天室产品设计规范
 - `V20-S5-SHACO-01-INSTALLER-01` 依 Owner 最新决定，Windows 首发对外版本改为 `0.1`，技术版本 `0.1.0`，App ID `com.shacoforge.desktop`，内部仍为 RC3。新未签名 x64 NSIS 已构建，官方 Smoke 通过，旧 S4 保留。来宾存在旧验收 AppData，新身份 VM 验收为 `NOT_TESTED`。各阶段正式状态不变。 [0.1 构建证据](../../../Shaco-Forge-Test/runs/V20-S5-SHACO-01-INSTALLER-01/report.md)
 - `V20-S5-SHACO-01-VM-ACCEPTANCE-01` 在 Fresh-Windows-11 干净基线通过 SSH 实测 Shaco Forge 0.1 安装、首次启动、独立 App ID 注册、卸载和三处数据保留。安装及卸载退出 `0`。本来宾未装原版，0.1 共存实测仍为 `NOT_TESTED`，原版目录及 `dsh://` 注册状态保持不变。各阶段正式状态保持原样。 [0.1 VM 验收](../../../Shaco-Forge-Test/runs/V20-S5-SHACO-01-VM-ACCEPTANCE-01/report.md)
 - `V20-S5-DISTRIBUTION-LICENSE-01` 已核对 0.1 实际安装器和随包声明，独立补齐 5 份已核验许可原文。剩余第三方声明和 Logo、像素素材及字体子集来源的覆盖有缺证，`LICENSE_READY=NO`，公开下载待 Owner 裁决。各阶段正式状态不变。 [分发许可审阅](../../../Shaco-Forge-Test/runs/V20-S5-DISTRIBUTION-LICENSE-01/report.md)
-- `V20-S5-GITHUB-DEFAULT-BRANCH-01` 已将 GitHub 产品仓库的默认分支由 `main` 切换至 `release/shaco-0.1-source`（`bb7cd8cb17e354b741309673ced93d67bfc3010f`）。GitHub REST 设置与远端 Git `HEAD` 均已验证，原 `main` 仍指向 `e62295c2e782099bfbbb5ffd8aa6e2dd5182221e`。 [产品仓库](https://github.com/zhang960526/Shaco-Forge)
+- `V20-S5-GITHUB-DEFAULT-BRANCH-01` 已将 GitHub 产品仓库的默认分支由 `main` 切换至 `release/shaco-0.1-source`（`bb7cd8cb17e354b741309673ced93d67bfc3010f`）。GitHub REST 设置与远端 Git `HEAD` 均已验证，原 `main` 仍指向 `e62295c2e782099bfbbb5ffd8aa6e2dd5182221e`。 [现归档为 Shaco-Forge-0.1-Archive](https://github.com/zhang960526/Shaco-Forge-0.1-Archive)
 
 ## Shaco 计划插件
 
@@ -155,7 +161,7 @@ Owner 已核验并接受规范主体。[V2.2 多Agent聊天室产品设计规范
 ## GitHub 独立仓库迁移（进行中）
 
 - `V20-GITHUB-STANDALONE-REPOSITORY-INIT-CONTINUE = IMPLEMENTED / OWNER_ACCEPTANCE_PENDING`：原仓库已改名并归档为 `zhang960526/Shaco-Forge-0.1-Archive`，Repository ID `1383290823`；默认分支及原分支、Tag 指向保持。新私有独立仓库 `zhang960526/Shaco-Forge` 的 Repository ID 为 `1469601266`，`main` 已推送唯一无父初始提交 `f86840753c1cb8039792b493798ebf440b236fcc`，远程树已核验。
-- 已有 `Shaco-Forge-Legacy` 与 `Shaco-Forge-Development` 未修改。正式开发目录 `C:\Project\Shaco-Forge-V2.0\Shaco-Forge` 已切换至新仓库独立历史，`origin` 为 `https://github.com/zhang960526/Shaco-Forge.git`，`main` 跟踪 `origin/main`。旧 Git 元数据及索引保存在 `C:\Project\Shaco-Forge-V2.0\V20-GITHUB-FINALIZE-BACKUP\old-product-original.git`，独立源码快照保留。此记录待 Architecture Owner 验收，不标记 CLOSED。
+- 已有 `Shaco-Forge-Legacy` 与 `Shaco-Forge-Development` 未修改。正式开发目录 `C:\Project\Shaco-Forge-V2.0\Shaco-Forge` 已切换至新仓库独立历史，当时的 `origin` 为 `https://github.com/zhang960526/Shaco-Forge.git`，`main` 跟踪 `origin/main`。旧 Git 元数据及索引保存在 `C:\Project\Shaco-Forge-V2.0\V20-GITHUB-FINALIZE-BACKUP\old-product-original.git`，独立源码快照保留。此记录待 Architecture Owner 验收，不标记 CLOSED。
 - 本仓库为 Private，保留上游及字体许可声明；Shaco 自有源码及素材的许可范围仍以各自明确声明为准。固定 RC3 上游和完整 Runtime 需按源码说明准备；本次迁移未重建 Desktop 或重跑自动化功能测试。
 
 - `SF-RC3-PROMPT-CONTEXT-IMPLEMENTATION-01` 已进入 Windows 补丁链并生成 `S5-prompt-01b` 目录包。同前缀回放和定向功能验证通过，交 Architecture Owner 验收。[回执](../../../Shaco-Forge-Test/runs/SF-RC3-PROMPT-CONTEXT-IMPLEMENTATION-01/REPORT.md)
