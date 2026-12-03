@@ -27,7 +27,8 @@ export function nextNotices(previous, plan, at, update) {
   if (update?.add) add = entry(plan,{at,...update.add})
   if (add && !rows.some(n=>n.id===add.id)) rows = [...rows,add]
   if (update?.settle || update?.reset || update?.read) rows=rows.map(n=>{
-    if (n.pending && (update.reset || n.id===update.settle)) return {...n,pending:false}
+    if (n.pending && n.id===update.settle) return {...n,pending:false,settledAt:at}
+    if (n.pending && update.reset) return {...n,pending:false}
     if (!n.read && update.read?.has(n.id)) return {...n,read:true}
     return n
   })

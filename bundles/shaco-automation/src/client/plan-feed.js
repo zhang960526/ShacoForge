@@ -14,10 +14,11 @@ export async function request(sessionId, action, fields, signal) {
 
 export function createPlanFeeds() {
   const active = new Map()
+  const controls = new Map()
   return function bind(sessionId, taskId) {
     const key = JSON.stringify([sessionId,taskId])
     function publish(feed, snapshot) {
-      feed.snapshot = { ...snapshot, editing: feed.editors > 0 }
+      feed.snapshot = { ...snapshot, editing: feed.editors > 0, pendingAction: controls.get(key) }
       for (const listener of feed.listeners) listener()
     }
     async function poll(feed) {
@@ -33,11 +34,27 @@ export function createPlanFeeds() {
       }
     }
     async function change(action, fields) {
-      const feed = active.get(key)
       const plan = await request(sessionId, action, fields)
-      if (feed && active.get(key) === feed) {
+      const feed = active.get(key)
+      if (feed) {
         feed.revision++
         publish(feed, { plan, loaded: true, error: '' })
+      }
+    }
+    async function control(action, fields) {
+      const feed = active.get(key)
+      const plan = feed?.snapshot.plan
+      if (controls.has(key) || plan?.reviewing) return
+      if (plan && ((action === 'execute' && plan.phase !== 'DRAFT') ||
+          (action === 'pause' && plan.phase !== 'RUNNING') ||
+          (action === 'resume' && !['PAUSED','UNKNOWN'].includes(plan.phase)))) return
+      controls.set(key,action)
+      if (feed) publish(feed,feed.snapshot)
+      try { await change(action,fields) }
+      finally {
+        controls.delete(key)
+        const current = active.get(key)
+        if (current) publish(current,current.snapshot)
       }
     }
     return {
@@ -69,8 +86,8 @@ export function createPlanFeeds() {
       },
       getPlan: () => active.get(key)?.snapshot ?? empty,
       saveStep: (version, stepId, original, fields) => change('save-step', {version, stepId, original, fields}),
-      executePlan: (version, draftRevision) => change('execute', {version, draftRevision}),
-      controlPlan: (action, version, controlRevision) => change(action, {version, controlRevision}),
+      executePlan: (version, draftRevision) => control('execute', {version, draftRevision}),
+      controlPlan: (action, version, controlRevision) => control(action, {version, controlRevision}),
     }
   }
 }

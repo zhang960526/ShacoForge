@@ -136,3 +136,5 @@ if ($LASTEXITCODE -ne 0) { throw 'Packaging patch reverse check failed' }
 随后应用 [windows-shaco-prompt-context-rc3.patch](windows-shaco-prompt-context-rc3.patch)。原生 PowerShell、Bash、Jobs、Goal 与 Workflow 说明按本步准入工具生成；文件链接指引保持常驻，present 指引按需加入。完整空技能目录用简短通知撤销旧目录。补丁 SHA-256 为 `adb78e82d1d5a881a505e36ceecdd0d781798aab77a9eee0aab225af9c2beac8`。
 
 随后应用 [windows-shacoforge-builtin-plugin-policy-rc3.patch](windows-shacoforge-builtin-plugin-policy-rc3.patch)。Windows 产品显示名为 ShacoForge，沿用原 App ID 和数据目录。S-Pixel 0.1.27 通过安装级 Runtime 装配，默认启用，在普通管理列表隐藏并拒绝停用或卸载。S-Auto 0.5.9 与 S-Group 0.6.1 通过现有 Profile 首装回执离线安装和启用。既有 Profile 保留插件选择和独立安装的 S-Codex。补丁 SHA-256 为 `624049bcf86c7d5040921f0f734d2088b0673f20d2e36cadf17b64921c857469`。
+
+最后应用 [windows-shacoforge-release-0.1-plugins-rc3.patch](windows-shacoforge-release-0.1-plugins-rc3.patch)。0.1 安装包将 S-Auto 首装归档更新为 0.5.14，继续使用相同的 Profile 首装回执。补丁 SHA-256 为 `f11e0826ae87103f64e0f80bef22316a24af64bf51796a79059d5fe70cf563dc`，S-Auto 归档 SHA-256 为 `0befa1a7f7e8e1a72de644f1774606ea1ceafc9fc3f201e92e8690ef3b5617ba`。

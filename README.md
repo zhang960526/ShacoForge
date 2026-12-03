@@ -7,7 +7,7 @@ Shaco Forge 是基于固定 DeepSeek Harness RC3 的 Windows 桌面工作区。�
 新增或修改自有业务插件、主题插件时，先阅读并遵守[插件开发规范 V1.0](docs/02-architecture/SHACO-FORGE-PLUGIN-DEVELOPMENT-SPEC-V1.0.md)。
 
 - `apps/desktop/patches/` 保存对固定 RC3 的 Windows Desktop Shell、Workspace 和装配差异。
-- `bundles/shaco-v2-light-pixel-ui/` 提供轻像素外观。`bundles/shaco-automation/` 提供自动化任务，独立启用时使用 RC3 默认主题。两者通过 RC3 的 Bundle 和 Client 接口加载。
+- `bundles/` 保存 S-Pixel 0.1.27、S-Auto 0.5.14、S-Group 0.6.1 和 S-Codex 0.2.1。Desktop 内置并隐藏 S-Pixel，新 Profile 默认安装并启用 S-Auto 与 S-Group，两者可按原生方式停用、启用和卸载。S-Codex 可独立安装。
 - 上游 Harness 本体和完整 Runtime 由构建者从其原始来源准备。
 
 ## 本地构建顺序
@@ -16,10 +16,10 @@ Shaco Forge 是基于固定 DeepSeek Harness RC3 的 Windows 桌面工作区。�
 
 1. 取得准确的上游提交，在独立源码目录中准备固定 RC3。使用 Node 24.15.0、pnpm 11.28.5、VS 2022 C++ Build Tools 和 Windows SDK。
 2. 从补丁清单顶端按顺序执行 `git apply --check` 和 `git apply`。旧内置品牌补丁须先于轻像素风内置补丁。正式身份补丁使用最新的 0.1 差异。 [补丁顺序与固定输入](apps/desktop/patches/README.md)
-3. 插件源码在其目录使用 `pnpm install --frozen-lockfile` 和 `pnpm run build` 构建。Desktop 需要补丁清单所列的 Logo 文件和固定插件归档。源码范围的构建者须自行准备有权使用的资产并核对路径与哈希，仓库源码本身不提供可替代这些输入的二进制包。
+3. 插件源码在其目录使用 `pnpm install --frozen-lockfile` 和 `pnpm run build` 构建。Desktop 使用补丁清单所列的仓内 Logo 与固定插件归档，按清单核对路径和哈希。
 4. 在已应用补丁的 RC3 树中按根锁准备 workspace 依赖。将 `apps/desktop/.env.windows.example` 复制为本机的 `.env.windows`，保留 `DSH_DESKTOP_APP_ID=com.shacoforge.desktop`，再从 RC3 树根执行 `pnpm run package:desktop:win:x64:unsigned`。如只需要目录构建，增加 `--dir`。
 
-当前交付仅涉及源码，不提供官方安装包或自动更新。不要将本机环境文件、依赖、构建输出或测试回执加入源码仓。
+Windows x64 NSIS 安装包通过本仓 [GitHub Releases](https://github.com/zhang960526/ShacoForge/releases) 交付。0.1 使用未签名安装器，沿用本地安装方式。请勿将本机环境文件、依赖、构建输出或测试回执加入源码仓。
 
 ## 许可
 

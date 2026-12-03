@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { NotificationBell } from './notification-bell.jsx'
 import { noticesOf } from '../notifications.js'
+import { currentStep, processedStep } from '../tasks.js'
 import { createPortal } from 'react-dom'
 import { IconCheckCircleFillRegular, IconClockOutlineRegular, IconChevronDownOutlineRegular, IconDeliverDocRegular, IconFlatListOutlineRegular, IconPauseOutlineRegular, IconPlayOutlineRegular, IconWarningOutlineRegular, StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
 import { createPlanFeeds, request } from './plan-feed.js'
@@ -27,7 +28,7 @@ function StatusIcon({ status }) {
 function MainProgress({sessionId, task, bind, openDetails, switcher, layers, direction}) {
   const taskId = task.automationTaskId
   const feed = useMemo(() => bind(sessionId,taskId),[bind,sessionId,taskId])
-  const {plan,error,editing} = useSyncExternalStore(feed.subscribePlan,feed.getPlan)
+  const {plan,error,editing,pendingAction} = useSyncExternalStore(feed.subscribePlan,feed.getPlan)
   // Retain the last face while the next task snapshot is loading.
   const [shown,setShown] = useState(plan)
   const [motion,setMotion] = useState(null)
@@ -91,7 +92,7 @@ function MainProgress({sessionId, task, bind, openDetails, switcher, layers, dir
     <section className="shaco-plan-tracker" data-task-id={shown?.version} data-layers={layers} aria-label="任务进度">
       {shown ? <div key={shown.version} className="shaco-card-stack" data-slide={motion?.direction}>
         <div className="shaco-live-face" ref={el => { if (el) el.inert = shown.version !== taskId }}>
-          <ProgressFace plan={shown} {...feed} openDetails={() => openDetails(task)} editing={editing}/>
+          <ProgressFace plan={shown} {...feed} openDetails={() => openDetails(task)} editing={editing} pendingAction={pendingAction}/>
         </div>
         {motion && <div className="shaco-exiting-face" ref={el => { if (el) el.inert = true }} aria-hidden="true"><ProgressFace plan={motion.from}/></div>}
       </div> : <span role="status">{error || '正在读取任务进度…'}</span>}
@@ -187,7 +188,7 @@ function Header({ sessionId, getPlan, subscribePlan, readNotices, bind, openDeta
         const hint = available ? '进入任务对话' : target ? '执行对话暂不可用' : '确认执行后可进入任务对话'
         return <button disabled={!available} key={task.automationTaskId} className="shaco-catalog-row" data-task-id={task.automationTaskId}
         title={[task.title,task.summary,labels[task.status],task.automationTaskId.slice(0,8),hint].filter(Boolean).join(' · ')} onClick={() => {popup.current.hidePopover(); openTask(task)}}>
-        <StatusIcon status={task.status}/><span className="shaco-catalog-title">{task.title}</span>{tasks.some(other => other !== task && other.title === task.title) && <code>{task.automationTaskId.slice(0,8)}</code>}<small>{statuses.get(target)?.pendingInteraction ? '待处理' : labels[task.status]} · {task.completed}/{task.total}</small>
+        <StatusIcon status={task.status}/><span className="shaco-catalog-title">{task.title}</span>{tasks.some(other => other !== task && other.title === task.title) && <code>{task.automationTaskId.slice(0,8)}</code>}<small>{statuses.get(target)?.pendingInteraction ? '待处理' : labels[task.status]} · {task.processed ?? task.completed}/{task.total}</small>
       </button>})}
     </div></div>,document.body)}
     {tasks.map(t=>{
@@ -200,48 +201,50 @@ function Header({ sessionId, getPlan, subscribePlan, readNotices, bind, openDeta
 }
 
 function ProgressMeter({steps, status}) {
-  const completed = steps.filter(step => step.status === 'COMPLETED').length
-  const percent = steps.length ? 100 * completed / steps.length : 0
+  const processed = steps.filter(processedStep).length
+  const percent = steps.length ? 100 * processed / steps.length : 0
   const showFront = ['RUNNING','PAUSING','PAUSED'].includes(status) && percent < 100
   return <div className="shaco-progress-meter" role="progressbar" data-status={status}
-    aria-label="已完成步骤" aria-valuemin={0} aria-valuemax={steps.length || 1} aria-valuenow={completed}
-    aria-valuetext={completed + ' / ' + steps.length} style={{'--shaco-meter-done':percent + '%'}}>
+    aria-label={steps.some(s=>s.failure) ? '已处理步骤' : '已完成步骤'} aria-valuemin={0} aria-valuemax={steps.length || 1} aria-valuenow={processed}
+    aria-valuetext={processed + ' / ' + steps.length} style={{'--shaco-meter-done':percent + '%'}}>
     <span className="shaco-progress-fill"/>
     {showFront && <span className="shaco-progress-activity" aria-hidden="true"><span/></span>}
   </div>
 }
 
-function ProgressFace({plan, controlPlan, executePlan, openDetails, editing}) {
-  const [busy,setBusy] = useState(false)
+function ProgressFace({plan, controlPlan, executePlan, openDetails, editing, pendingAction}) {
   const [error,setError] = useState('')
   const index = position(plan)
   const last = plan.steps[index]
-  const next = plan.steps.find(s => s.status === 'PENDING')
+  const next = currentStep(plan)
   const status = plan.phase === 'FINISHED' ? last?.status : plan.phase
   const current = last?.status === 'RUNNING' || plan.phase === 'FINISHED' ? last : next ?? last
-  const caption = ({RUNNING:'正在执行', COMPLETED:'已完成', FAILED:'失败步骤', BLOCKED:'受阻步骤'})[current?.status] ?? '待执行'
-  const action = ({DRAFT:'执行', RUNNING:'暂停', PAUSING:'暂停', PAUSED:'继续'})[plan.phase]
+  const caption = plan.phase === 'UNKNOWN' ? (plan.reviewing ? '正在核对' : '待核对') :
+    ({RUNNING:'正在执行', COMPLETED:'已完成', FAILED:'失败步骤', BLOCKED:'受阻步骤'})[current?.status] ?? '待执行'
+  const resume = plan.phase === 'PAUSED' || (plan.phase === 'UNKNOWN' && !!plan.executionSessionId)
+  const waiting = ({execute:'启动中',pause:'暂停中',resume:'恢复中'})[pendingAction] ||
+    (plan.reviewing ? '恢复核对中' : ({SUBMITTING:'启动中',PAUSING:'暂停中'})[plan.phase])
+  const action = waiting || (resume ? '继续' : ({DRAFT:'执行',RUNNING:'暂停'})[plan.phase])
   const ActionIcon = action === '暂停' ? IconPauseOutlineRegular : IconPlayOutlineRegular
   async function control() {
-    setBusy(true)
+    if (waiting || editing) return
     setError('')
     try {
       if (plan.phase === 'DRAFT') await executePlan(plan.version,plan.draftRevision ?? 0)
-      else await controlPlan(plan.phase === 'PAUSED' ? 'resume' : 'pause',plan.version,plan.controlRevision ?? 0)
+      else await controlPlan(resume ? 'resume' : 'pause',plan.version,plan.controlRevision ?? 0)
     } catch (e) { setError(e.message) }
-    finally { setBusy(false) }
   }
   return <div className="shaco-plan-face">
       <div className="shaco-card-head">
         <div className="shaco-card-info" role="status">
           <strong className="shaco-band-state" data-status={status}><StatusIcon status={status}/>{labels[status]}</strong>
-          <b className="shaco-counter">步骤 {index+1}/{plan.steps.length}</b>
+          <b className="shaco-counter">步骤 {last?.failure && current ? plan.steps.indexOf(current)+1 : index+1}/{plan.steps.length}</b>
           <span className="shaco-plan-title" title={plan.title || plan.goal}>{plan.title || Array.from(plan.goal).slice(0,10).join('')}</span>
         </div>
         <div className="shaco-card-actions">
           <button type="button" onClick={openDetails} title="查看计划详情"><IconFlatListOutlineRegular size={16}/>计划详情</button>
-          {action && <button type="button" className="shaco-plan-control" disabled={busy || editing || plan.phase === 'PAUSING'} onClick={control}
-            title={editing ? '请先保存或取消步骤编辑' : undefined}><ActionIcon size={16}/>{action}</button>}
+          {action && <button type="button" className="shaco-plan-control" disabled={!!waiting || editing} aria-busy={!!waiting} onClick={control}
+            title={editing ? '请先保存或取消步骤编辑' : undefined}>{waiting ? <StateDot state="ongoing" size={16}/> : <ActionIcon size={16}/>} {action}</button>}
         </div>
       </div>
       <div className="shaco-current-task" title={current?.title || current?.description}>{current ? caption + '：' + (current.title || current.description) : labels[plan.phase]}</div>
@@ -276,10 +279,14 @@ function TaskDetail({step, plan, editable, editor, begin, change, cancel, save, 
         <StepValue label="执行 Agent" value={selected?.label || step.executor}/>
         <StepValue label="任务说明" value={step.description}/>
         <StepValue label="完成条件" value={step.criterion}/>
+        {step.supplement && <StepValue label={'追加原因 · ' + step.supplement.sourceStepId} value={step.supplement.reason}/>}
         {step.report && <StepValue label="Agent 报告" value={step.report}/>}
         {step.childId && <StepValue label="子会话" value={step.childId + ' · ' + (step.stopReason ?? (plan.activityPause?.childId===step.childId ? labels[plan.phase] : '已启动'))}/>}
         {step.actualModel && <StepValue label="实际模型" value={step.actualProvider + ' / ' + step.actualModel}/>}
         {step.verification && <StepValue label="核验依据" value={step.verification}/>}
+        {step.failure && <StepValue label="失败事实" value={step.failure.result}/>}
+        {step.failure && <StepValue label="失败依据" value={step.failure.verification}/>}
+        {step.originalVerification && <StepValue label="原条件核验" value={step.originalVerification}/>}
       </dl>
       {editable && <div className="shaco-step-actions"><button type="button" disabled={busy || !!editor}
         title={editor ? '请先保存或取消 ' + editor.id + ' 的编辑' : undefined} onClick={() => begin(step)}>编辑</button></div>}
@@ -287,14 +294,15 @@ function TaskDetail({step, plan, editable, editor, begin, change, cancel, save, 
   </div>
 }
 
-function Detail({ plan, executePlan, saveStep, trackEditor, navigationRevision, noticeId }) {
+function Detail({ plan, executePlan, saveStep, trackEditor, navigationRevision, noticeId, pendingAction }) {
   const [editor, setEditor] = useState(null)
   const [busy, setBusy] = useState(false)
   const sending = useRef(false)
   const [failure, setFailure] = useState('')
-  const editable = plan.phase === 'DRAFT'
+  const starting = pendingAction === 'execute' || plan.phase === 'SUBMITTING'
+  const editable = plan.phase === 'DRAFT' && !starting
   const index = position(plan)
-  const focus = plan.steps[Math.max(0, index)]?.id
+  const focus = (plan.steps[index]?.failure && currentStep(plan)?.id) || plan.steps[Math.max(0,index)]?.id
   const focusKey = [focus, editable, navigationRevision].join('/')
   const [selection, setSelection] = useState(null)
   const expanded = selection?.key === focusKey ? selection.id : editable ? null : focus
@@ -350,14 +358,14 @@ function Detail({ plan, executePlan, saveStep, trackEditor, navigationRevision, 
     if (!groups.length || groups.at(-1).stage !== step.stage) groups.push({ stage: step.stage, start: i, steps: [] })
     groups.at(-1).steps.push(step)
   }
-  function taskRow(step, i) {
+  function taskRow(step) {
     const choice = plan.choices.find(c => c.id === step.executor)
     return <div key={step.id} className="shaco-task" data-status={step.status} ref={focus === step.id ? currentRow : undefined}>
       <button className="shaco-task-row" aria-expanded={expanded === step.id} disabled={busy} onClick={() => {
         setSelection({key:focusKey,id:expanded === step.id ? null : step.id})
       }}>
         <span className="shaco-step-icon" title={labels[step.status]} aria-label={labels[step.status]}><StatusIcon status={step.status}/></span>
-        <b>{String(i+1).padStart(2,'0')}</b><span className="shaco-step-title">{step.title || step.description}</span>
+        <b>{step.id}</b><span className="shaco-step-title">{step.title || step.description}</span>
         <span className="shaco-task-meta">{[step.role, choice?.model || choice?.label].filter(Boolean).join(' · ')}</span>
         <IconChevronDownOutlineRegular size={14} className="shaco-chevron"/>
       </button>
@@ -380,19 +388,20 @@ function Detail({ plan, executePlan, saveStep, trackEditor, navigationRevision, 
         <section key={title}><b>{title}</b><ul>{values.map((v,i) => <li key={i}>{v}</li>)}</ul></section>)}
     </details>}
     {groups.map(({stage, start, steps}, i) => {
-      const tasks = steps.map((step, j) => taskRow(step, start+j))
+      const tasks = steps.map(taskRow)
       if (!stage) return <React.Fragment key={start}>{tasks}</React.Fragment>
       return <details className="shaco-stage" key={start} open><summary><span className="shaco-stage-code">STP{String(i+1).padStart(2,'0')}</span>{stage}</summary>{tasks}</details>
     })}
     {notice && !['completed','failed','blocked'].includes(notice.kind) && <section ref={reportTarget} tabIndex={-1} className="shaco-report-target" aria-label="通知原文">
       <b>{{approval:'权限审批',question:'执行问题',unknown:'状态未知'}[notice.kind]} · 步骤 {notice.step}/{notice.total}</b><p>{notice.detail}</p>
     </section>}
-    {rows.some(s => s.report && ['COMPLETED','FAILED','BLOCKED'].includes(s.status)) && <details className="shaco-results" open>
-      <summary>关键结果</summary>{rows.filter(s => s.report && ['COMPLETED','FAILED','BLOCKED'].includes(s.status)).map(s => <div key={s.id} tabIndex={-1} ref={notice && ['completed','failed','blocked'].includes(notice.kind) && rows[notice.step-1]?.id===s.id ? reportTarget : undefined} className="shaco-report-target"><p><b>{s.id}</b> · {s.report}</p>{notice && rows[notice.step-1]?.id===s.id && s.verification && <p><b>核验依据</b> · {s.verification}</p>}</div>)}</details>}
+    {rows.some(s => s.failure || (s.report && ['COMPLETED','FAILED','BLOCKED'].includes(s.status))) && <details className="shaco-results" open>
+      <summary>关键结果</summary>{rows.filter(s => s.failure || (s.report && ['COMPLETED','FAILED','BLOCKED'].includes(s.status))).map(s => <div key={s.id} tabIndex={-1} ref={notice && ['completed','failed','blocked'].includes(notice.kind) && rows[notice.step-1]?.id===s.id ? reportTarget : undefined} className="shaco-report-target"><p><b>{s.id}</b> · {s.failure ? '失败 · ' + s.failure.result : s.report}</p>{notice && rows[notice.step-1]?.id===s.id && s.verification && <p><b>核验依据</b> · {s.verification}</p>}</div>)}</details>}
     <details className="shaco-events"><summary>执行记录</summary>{plan.events?.length ? <ol>{plan.events.map((e,i) =>
       <li key={i}><time>{new Date(e.at).toLocaleTimeString()}</time> {e.message}</li>)}</ol> : <p>此任务尚无事件记录。</p>}</details>
     {failure && <p role="alert">{failure}</p>}
-    {editable && <button className="shaco-plan-start" disabled={busy || !!editor || !rows.length} onClick={start}>确认并执行</button>}
+    {(editable || starting) && <button className="shaco-plan-start" disabled={starting || busy || !!editor || !rows.length} aria-busy={starting} onClick={start}>
+      {starting ? <><StateDot state="ongoing" size={16}/> 启动中</> : '确认并执行'}</button>}
   </>
 }
 const addressPrefix = 'dsh-resource://shaco-task/'
@@ -401,11 +410,11 @@ function PlanTab({sessionId, useTabInfo, bind}) {
   const parts = navigation.address?.startsWith(addressPrefix) ? navigation.address.slice(addressPrefix.length).split('/') : []
   const taskId = parts.length === 2 && encodeURIComponent(sessionId) === parts[0] ? parts[1] : null
   const feed = useMemo(() => bind(sessionId,taskId),[sessionId,taskId,bind])
-  const {plan,loaded,error} = useSyncExternalStore(feed.subscribePlan,feed.getPlan)
+  const {plan,loaded,error,pendingAction} = useSyncExternalStore(feed.subscribePlan,feed.getPlan)
   return <section className="shaco-plan-tab" aria-label="自动化任务详情">
     {error && <p role="alert">{error}</p>}
     {taskId && plan ? <>
-      <Detail key={taskId} plan={plan} {...feed} navigationRevision={navigation.revision} noticeId={navigation.params?.noticeId}/>
+      <Detail key={taskId} plan={plan} {...feed} pendingAction={pendingAction} navigationRevision={navigation.revision} noticeId={navigation.params?.noticeId}/>
     </> : <p>{!taskId ? '请在主对话的进度条选择任务，再点击「查看计划详情」。' : loaded ? '任务不可用' : '读取中…'}</p>}
   </section>
 }

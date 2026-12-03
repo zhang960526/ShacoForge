@@ -2,6 +2,10 @@
 
 STATUS = INITIALIZED / OWNER_ACCEPTED
 
+## ShacoForge 0.1 发布基线 · 2026-12-03
+
+Windows x64 发行版本为 0.1，技术版本为 0.1.0，沿用 `com.shacoforge.desktop` 与固定 Harness `0.2.2-rc.3`。随包版本为 S-Pixel 0.1.27、S-Auto 0.5.14、S-Group 0.6.1，S-Codex 0.2.1 由独立仓提供。S-Pixel 默认加载并隐藏，S-Auto 与 S-Group 在新 Profile 首装并启用。业务插件的停用和卸载选择由 Profile 持久化。发布交 Architecture Owner 验收。[安装包发布记录](https://github.com/zhang960526/ShacoForge/releases) · [Windows 装配清单](../../apps/desktop/patches/README.md)
+
 ## 当前 Windows Desktop 基线 · 2026-11-27
 
 ShacoForge 当前候选为 `S5-builtin-01b/win-unpacked/ShacoForge.exe`，固定底座为 DeepSeek Harness `0.2.2-rc.3`，沿用原 App ID 及数据目录。

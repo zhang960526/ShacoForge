@@ -2,17 +2,19 @@ import { randomUUID } from 'node:crypto'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { SANDBOX_MODES } from '@deepseek-ai/dsh-sandbox-policy'
-import { MAIN, canHandleChildDecision, confirm, editDraftStep, emptyPlan, executionPrompt, pausePlan, resumePrompt, storedPlan, submit, updateReport } from './plan.js'
+import { MAIN, appendSteps, canHandleChildDecision, confirm, editDraftStep, emptyPlan, executionPrompt, hasSettledWorker, originalCriteria, pausePlan, recoveryPrompt, recoveryStep, resumePrompt, storedPlan, submit, updateReport } from './plan.js'
 import { createExecutionSession, executionSettings } from './execution-session.js'
 
 import { registerInquiries } from './inquiries.js'
 import { createActivityPauses } from './activity-pause.js'
 import { noticesOf } from './notifications.js'
-import { createTaskStore, taskSummary } from './tasks.js'
+import { createTaskStore, currentStep, taskSummary } from './tasks.js'
+import { lockStoppedWorker, oldInteractionsSettled, stepReceipt } from './recovery-evidence.js'
 
 export const inject = ['commands','tools','agents','subagents','connection','storageDomain','sessionController','llm','sessionProjections',
   'workspaceRegistry','workingDirectory','sessions','agentPresets','sandboxPolicy','approval']
 const text = { type: 'string', required: true }
+const planVersion = { ...text, description:'已确认计划的 UUID，取 shaco_plan_status 返回的 automationTaskId。' }
 const list = { type: 'array', required: true, items: { type: 'string' } }
 const receipt = { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] }
 const executing = plan => plan?.phase === 'RUNNING' || plan?.phase === 'PAUSING'
@@ -62,13 +64,19 @@ export async function apply(ctx) {
   const admissions=new WeakMap()
   const approvals=new Map()
   const starts = new Map()
+  const retired = new Set(tasks.all().flatMap(p=>p.steps.flatMap(s=>[
+    ...(s.failure && s.childId ? [s.childId] : []),
+    ...(s.recoveryHistory ?? []).flatMap(h=>h.previousWorker ? [h.previousWorker.childId] : []),
+  ])))
+  const reviews = new WeakMap() // A click grants only its claimed message in this Host lifetime.
+  const appendedAt = new WeakMap()
   const activities = createActivityPauses(ctx,starts,forWorker,enqueue,save,tasks.all())
   ctx.effect(() => async () => { activities.dispose(); await Promise.all(queues.values()); await domain.close() }, 'Shaco plan storage')
   for (const plan of tasks.all()) {
     if (['SUBMITTING','RUNNING','PAUSING'].includes(plan.phase) || (plan.phase==='PAUSED' && plan.activityPause)) {
-      await save({ ...plan, phase: 'UNKNOWN', issue: 'Host 已重启，执行结果待核对。不会自动重发。' }, {reset:true})
+      await save({ ...plan, phase: 'UNKNOWN', issue: 'Host 已重启，执行结果待核对。不会自动重发。' })
     }
-    else if (plan.notifications?.some(n=>n.pending)) await save(plan,{reset:true})
+    else if (plan.phase !== 'UNKNOWN' && plan.notifications?.some(n=>n.pending)) await save(plan,{reset:true})
   }
 
   ctx.commands.register({ name: 'shaco-plan', description: '根据当前对话生成 Shaco 计划', input: { hint: '[补充说明]' },
@@ -103,16 +111,78 @@ export async function apply(ctx) {
     },
   }), { when: ({ agent }) => Boolean(planning(agent.id)) })
 
-  ctx.tools.register(defineTool({ name: 'shaco_report_step', description: '按确认版本报告一个步骤。只有核对完成条件后才报 COMPLETED，填写 verification。',
-    parameters: { version: text, stepId: text, status: { ...text, enum: ['RUNNING','COMPLETED','FAILED','BLOCKED'] },
-      result: text, verification: { type: 'string' } }, output: receipt,
+  ctx.tools.register(defineTool({ name: 'shaco_report_step', description: '按确认版本报告步骤。只有当前步骤的全部验收条件已满足才报 COMPLETED，并填写实际 verification。部分完成仍需补齐。',
+    parameters: { version: planVersion, stepId: text, status: { ...text, enum: ['RUNNING','COMPLETED','FAILED','BLOCKED'] },
+      result: text, verification: { type: 'string' },
+      originalVerification:{type:'string',description:'本步详情有 originalCriteria 时，逐项按原条件验收后填写实际依据。'},
+      replaceRunId:{type:'string',description:'仅重派中断的 Worker 时填写已核实的旧 runId。'} }, output: receipt,
     async execute(args, exec) {
       return enqueue(exec.agent.id, async () => {
         const current = forWorker(exec.agent.id)
         if (handoffs.has(exec.agent.id)) throw Error('请等待主控本次求决或审批工具返回后再上报')
         if (activities.has(exec.agent.id)) throw Error('正在等待原 Activity 的安全边界，暂不能上报步骤')
-        const updated = updateReport(current, args)
-        if (updated !== current) await save(updated)
+        let base = current
+        const review = reviews.get(exec.agent)
+        let oldWorker
+        let decisionProof
+        if (args.replaceRunId !== undefined && current?.phase !== 'UNKNOWN') throw Error('重派请求已经失效')
+        if (current?.phase === 'UNKNOWN') {
+          const step = recoveryStep(current)
+          if (!step || !reviewTurn(exec.agent,current) || review.readStepId !== args.stepId ||
+              step.id !== args.stepId || recoveryBusy(exec.agent,current)) {
+            throw Error('需要原主控在本次核对中读取可恢复的当前步骤，且无旧工作或交互在途')
+          }
+          // A reserved B may exist even if the original start failed before configuration finished.
+          if (!current.steps.some(s => s.status === 'COMPLETED') && !exec.agent.session.snapshotEvents().some(e =>
+            e.type === 'user/message' && e.data.source.kind === 'user' && e.data.source.rpcId === current.requestId))
+            throw Error('尚无原计划在此会话开始执行的记录，计划保持待核对')
+          base = {...current,phase:'RUNNING',issue:undefined}
+          if (step.status === 'PENDING') {
+            if (args.status !== 'RUNNING' || args.replaceRunId !== undefined) throw Error('未执行步骤必须先报 RUNNING，无需替换旧运行')
+          } else {
+            if (!review.interactionsSettled) throw Error('该步骤的旧问题或审批缺少结算证据，保持待核对')
+            const proof = review.proof
+            if (!proof || proof.stepSeq === ctx.agents.turnBoundaryOf(exec.agent.session).lastStepStartSeq ||
+                !args.verification?.trim()) throw Error('须先取得实际成果或原生回执，再说明核验依据；证据不足时保持待核对')
+            if (!['COMPLETED','RUNNING'].includes(args.status)) throw Error('恢复仅接受核验完成或继续剩余工作')
+            if (args.status === 'RUNNING' && !proof.fresh) throw Error('补做前须只读核实现有成果；历史回执不能确认当前仍缺哪些操作')
+            const record = {requestId:review.requestId,status:args.status,evidence:proof.ref,
+              previousReport:step.report,previousVerification:step.verification,result:args.result,verification:args.verification}
+            const next = {...step,recoveryHistory:[...(step.recoveryHistory ?? []),record]}
+            if (step.executor !== 'main' && args.status === 'RUNNING' && step.attempted) {
+              if (!step.runId || args.replaceRunId !== step.runId) throw Error('重派必须指定当前旧 runId')
+              oldWorker = step
+              decisionProof = proof
+              record.previousWorker = {name:step.attemptName ?? step.name,childId:step.childId,runId:step.runId,
+                actualProvider:step.actualProvider,actualModel:step.actualModel,stopReason:step.stopReason,wasPaused:!!current.activityPause}
+              Object.assign(next,{attemptName:'sh-r-'+review.requestId.replaceAll('-','').slice(0,26),
+                attempted:false,childId:undefined,runId:undefined,actualModel:undefined,actualProvider:undefined,stopReason:undefined})
+              base.activityPause = undefined
+            } else if (args.replaceRunId !== undefined) throw Error('此恢复动作不接受旧 runId')
+            base.steps = current.steps.map(s=>s===step ? next : s)
+          }
+        }
+        const updated = updateReport(base, args)
+        if (oldWorker) {
+          if (!(await executors(ctx,exec.agent,exec.signal)).some(c=>c.id===oldWorker.executor))
+            throw Error('原确认模型路由当前不可用')
+          const lease = await lockStoppedWorker(ctx,exec.agent,oldWorker,exec.signal)
+          try {
+            exec.signal.throwIfAborted()
+            if (!reviewTurn(exec.agent,current) || reviews.get(exec.agent)!==review || review.proof!==decisionProof || recoveryBusy(exec.agent,current))
+              throw Error('原运行或恢复回合已改变')
+            retired.add(oldWorker.childId)
+            await save(updated)
+          } finally { await lease.close() }
+        } else if (updated !== current) await save(updated)
+        if (base !== current) {
+          claimedExecution.set(exec.agent,review)
+          review.decidedAt = ctx.agents.turnBoundaryOf(exec.agent.session).lastStepStartSeq
+          if (updated.phase === 'FINISHED') exec.concludeTurn()
+          const resumed = updated.steps.find(s=>s.id===args.stepId)
+          if (args.status==='RUNNING' && resumed.attemptName)
+            return '已确认剩余工作。用原生 subagent 派发一次，name='+resumed.attemptName+'，使用原确认路由；让 Worker 读取本步及前置结果，仅补：'+args.result
+        }
         if (updated.phase === 'PAUSED') {
           exec.concludeTurn()
           return args.stepId + ' 已完成，计划已暂停，等待用户继续。'
@@ -120,15 +190,100 @@ export async function apply(ctx) {
         return args.stepId + ' · ' + args.status
       })
     },
-  }), { when: ({ agent }) => { const p=forWorker(agent.id); return executing(p) || (p?.phase==='PAUSED' && !!p.activityPause) } })
+  }), { when: ({ agent }) => { const p=forWorker(agent.id); return executing(p) || (p?.phase==='PAUSED' && !!p.activityPause) || reviewTurn(agent,p) } })
+
+  ctx.tools.register(defineTool({ name:'shaco_append_steps',
+    description:'原执行主控为当前步骤追加任务，执行者来自已确认的计划。委派步骤须等待已绑定的 Worker 结算。新增任务若用于补齐当前步骤未达成的验收条件，必须填写 failure 并一次保存原失败和补充步骤。独立补充可省略 failure。',
+    parameters:{
+      version:planVersion, stepId:text,
+      failure:{type:'object',additionalProperties:false,properties:{result:text,verification:text}},
+      steps:{type:'array',required:true,items:{type:'object',additionalProperties:false,
+        properties:{title:text,reason:text,description:text,criterion:text,executor:text}}},
+    }, output:receipt,
+    async execute(args,exec) {
+      const agent = exec.agent
+      return enqueue(agent.id,async()=>{
+        const plan = tasks.worker(agent.id)
+        if (plan?.executionSessionId !== agent.id || ctx.agents.get(agent.id) !== agent ||
+            ctx.workspaceRegistry.archivedSessionIds.includes(agent.id)) throw Error('仅原执行主控可以追加任务')
+        const source = currentStep(plan)
+        const updated = appendSteps(plan,args)
+        const previous = new Set(plan.steps.map(s=>s.id))
+        const added = updated.steps.filter(s=>!previous.has(s.id))
+        const delegated = source.executor !== 'main'
+        const busy = () => activities.has(agent.id) || handoffs.has(agent.id) ||
+          (delegated && (starts.has(source.childId) || ctx.agents.get(source.childId))) ||
+          noticesOf(plan).some(n=>n.pending) || [...approvals.values()].some(a=>a.worker===agent.id) ||
+          ctx.sessionProjections.stateOf(agent.session,'userQuestions')?.questions.active.length ||
+          [agent.id,...(delegated ? [source.childId] : [])].some(id=>
+            ctx.get('jobs')?.list(id).some(job=>job.owner===id && ['running','stopping'].includes(job.status)))
+        if (busy() || ((args.failure || delegated) && !await oldInteractionsSettled(ctx.get('sessionQuery'),agent,plan,source,exec.signal)))
+          throw Error('本步骤仍有待处理的操作、问题或审批，请先核对实际结果')
+        if (added.some(step=>step.executor !== 'main')) {
+          const allowed = await executors(ctx,agent,exec.signal)
+          if (added.some(step=>!allowed.some(choice=>choice.id===step.executor))) throw Error('补充任务的执行者当前不可用')
+        }
+        const lease = delegated ? await lockStoppedWorker(ctx,agent,source,exec.signal) : undefined
+        const retire = delegated && args.failure
+        try {
+          exec.signal.throwIfAborted()
+          if (busy()) throw Error('本步骤仍有待处理的操作、问题或审批，请先核对实际结果')
+          if (retire) retired.add(source.childId)
+          try { await save(updated) }
+          catch (error) {
+            if (retire) retired.delete(source.childId)
+            throw error
+          }
+        } finally { await lease?.close() }
+        appendedAt.set(agent,ctx.agents.turnBoundaryOf(agent.session).lastStepStartSeq)
+        if (updated.phase === 'PAUSED') exec.concludeTurn()
+        return JSON.stringify({phase:updated.phase,currentStep:currentStep(updated)?.id,
+          addedStepIds:added.map(s=>s.id),next:'重读最新步骤目录和当前步骤。'})
+      })
+    },
+  }), { when: ({agent})=>{
+    const plan = tasks.worker(agent.id)
+    const step = currentStep(plan)
+    return executing(plan) && step?.status==='RUNNING' && (step.executor==='main' || hasSettledWorker(plan,step))
+  } })
 
   // An ordinary user turn is still usable while its plan is parked. Do not
   // let an already-streaming plan turn or a late settlement start more work.
   const ordinaryTurns = new WeakMap()
   const controlIntents = new WeakMap()
+  const claimedExecution = new WeakMap()
+  function reviewTurn(agent,plan) {
+    const review = reviews.get(agent)
+    return plan?.phase === 'UNKNOWN' && !!review?.turn && agent.status === 'running' && ctx.agents.get(agent.id) === agent &&
+      plan.executionSessionId === agent.id && plan.resumeRequestId === review.requestId &&
+      ctx.agents.turnBoundaryOf(agent.session).lastTurn === review.turn
+  }
+  function recoveryBusy(agent,plan) {
+    const goal = ctx.get('goals')?.get(agent)
+    const jobs = ctx.get('jobs')
+    return ctx.workspaceRegistry.archivedSessionIds.includes(agent.id) ||
+      agent.inbox.nextTurn.length || agent.inbox.nextStep.length ||
+      handoffs.has(agent.id) || activities.has(agent.id) || noticesOf(plan).some(n => n.pending) ||
+      [...approvals.values()].some(a => a.worker === agent.id) ||
+      [...starts.values()].some(run => run.parentSessionId === agent.id) ||
+      ctx.agents.list().some(a => a.session.header.parentSession === agent.id) ||
+      ctx.sessionProjections.stateOf(agent.session,'userQuestions')?.questions.active.length ||
+      (goal?.phase === 'active' && goal.activation === 'armed') ||
+      [agent.id,...plan.steps.map(s=>s.childId).filter(Boolean)].some(id =>
+        jobs?.list(id).some(job => job.owner === id && ['running','stopping'].includes(job.status)))
+  }
   ctx.on('agent/inbox/claimed', ({agent, message, turn}) => {
     const source = message.source
+    const review = reviews.get(agent)
+    if (review) {
+      if (!review.turn && source?.kind === 'user' && source.rpcId === review.requestId) review.turn = turn
+      else reviews.delete(agent)
+    }
     if (source?.kind !== 'user' || !source.rpcId) return
+    const worker = tasks.worker(agent.id)
+    if (worker?.phase === 'RUNNING' && source.rpcId === (worker.resumeRequestId ?? worker.requestId)) {
+      claimedExecution.set(agent, {requestId:source.rpcId, turn})
+    }
     controlIntents.delete(agent)
     if (source.principal || message.content.length !== 1 || message.content[0].type !== 'text') return
     const input=message.content[0].text.trim()
@@ -138,7 +293,6 @@ export async function apply(ctx) {
       ?? /^(?:请|先|现在|帮我|\s)*(?:把|将)(?:当前|这个|刚才暂停的|已暂停的)?(?:自动化)?(?:任务|计划)(暂停|继续|恢复)(?:一下|吧)?[。！!\s]*$/.exec(input)
     if (!match) return
     const action = match[1] === '暂停' ? 'pause' : 'resume'
-    const worker = tasks.worker(agent.id)
     const candidates = (worker ? [worker] : tasks.list(agent.id)).filter(p => !explicit || [p.version,p.title,p.goal].includes(explicit[2])).filter(p => action === 'pause' ? ['RUNNING','PAUSING'].includes(p.phase) : p.phase === 'PAUSED')
     if (candidates.length > 1) { controlIntents.set(agent,{ turn, ambiguous:true }); return }
     const plan = candidates[0]
@@ -155,21 +309,111 @@ export async function apply(ctx) {
       return ({PAUSING:'暂停中，正在等待安全边界',PAUSED:'已暂停',RUNNING:'执行中',FINISHED:'已结束'})[result.phase] ?? result.phase
     },
   }), {when:({agent})=>controlIntents.has(agent) && controlIntents.get(agent).turn === ctx.agents.turnBoundaryOf(agent.session).lastTurn})
-  ctx.tools.register(defineTool({name:'shaco_plan_status',description:'事实查询：按顶部列表顺序读取此对话各任务、执行状态及当前步骤，无需向 B 提问。提供 automationTaskId 可查询步骤、结果与近期事件。',parameters:{automationTaskId:{type:'string'}},output:receipt,
-    async execute({automationTaskId},exec) {
+  function workerAssignment(agent) {
+    const run = starts.get(agent.id)
+    if (!run?.local || run.provider !== 'spawn' || ctx.agents.get(agent.id) !== agent ||
+        agent.session.header.origin !== 'subagent' || agent.session.header.parentSession !== run.parentSessionId) return
+    const plan = tasks.worker(run.parentSessionId)
+    if (!executing(plan) || plan.executionSessionId !== run.parentSessionId) return
+    const step = plan.steps.find(s => s.childId === agent.id && s.runId === run.runId &&
+      s.executor !== 'main' && s.status === 'RUNNING' && s.attempted && !s.stopReason)
+    if (step) return {plan,step}
+  }
+  const planFields = ['goal','scope','excluded','deliverables']
+  ctx.tools.register(defineTool({name:'shaco_plan_status',description:'读取当前对话的任务状态。提供 automationTaskId 可查步骤结果与近期事件。执行主控 B 可省略任务 ID，按 section 或 stepId 读取确认原文。委派 Worker 无参数读取自身步骤，按 section 读取全局约束或可读步骤目录，按 stepId 读取已完成前置步骤的结果。',parameters:{
+    automationTaskId:{type:'string'},
+    section:{type:'string',enum:['plan',...planFields],description:'plan 返回有序步骤目录；goal、scope、excluded、deliverables 分别返回目标、范围、排除项、交付物。'},
+    stepId:{type:'string',description:'按目录中的步骤 ID 读取该步完整定义、状态、执行报告及核验结果。与 section 二选一。'},
+    evidenceCallId:{type:'string',description:'仅原主控核对中断的 main 步时，与 stepId 一同读取该步已知调用 ID 的原生业务结果。'},
+  },output:receipt,
+    async execute({automationTaskId,section,stepId,evidenceCallId},exec) {
       const worker=tasks.worker(exec.agent.id)
+      const assignment = workerAssignment(exec.agent)
+      if (assignment || section !== undefined || stepId !== undefined || evidenceCallId !== undefined) {
+        const plan = assignment?.plan ?? worker
+        if (!plan || (!assignment && plan.executionSessionId !== exec.agent.id) ||
+            (automationTaskId !== undefined && automationTaskId !== plan.version)) throw Error('仅执行主控或当前绑定的 Worker 可读取自己的任务原文')
+        const identity = {automationTaskId:plan.version}
+        if (section !== undefined && stepId !== undefined) throw Error('请选择 section 或 stepId 其中一项')
+        const reviewing = reviewTurn(exec.agent,plan) ? recoveryStep(plan) : undefined
+        if (evidenceCallId !== undefined && (!reviewing || reviewing.id !== stepId ||
+            reviewing.executor !== 'main' || reviewing.status !== 'RUNNING'))
+          throw Error('仅当前恢复回合可读取中断主控步骤的业务回执')
+        const own = assignment?.step
+        const previous = own && plan.steps.slice(0,plan.steps.indexOf(own)).filter(s => s.status === 'COMPLETED')
+        if (section === undefined) {
+          if (own && stepId !== undefined && stepId !== own.id) {
+            const prior = previous.find(s => s.id === stepId)
+            if (!prior) throw Error('仅可读取自身步骤及已完成的前置结果')
+            const {id,status,report,verification} = prior
+            return JSON.stringify({...identity,step:{id,status,report,verification}})
+          }
+          const step = own ?? plan.steps.find(s => s.id === stepId)
+          if (!step) throw Error('当前任务没有此步骤')
+          let visibleStep = step.attemptName ? {...step,confirmedName:step.name,name:step.attemptName,
+            remainingWork:step.recoveryHistory?.findLast(h=>h.status==='RUNNING')?.result} : step
+          if (step.supplement) {
+            const criteria = originalCriteria(plan,step.id)
+            if (criteria.length) visibleStep = {...visibleStep,originalCriteria:criteria}
+            if (own) {
+              const source = plan.steps.find(s=>s.id===step.supplement.sourceStepId && s.failure)
+              if (source) {
+                const {id,criterion,report,failure} = source
+                visibleStep = {...visibleStep,sourceFailure:{id,criterion,report,result:failure.result,verification:failure.verification}}
+              }
+            }
+          }
+          if (reviewing === step) {
+            const review = reviews.get(exec.agent)
+            review.readStepId = step.id
+            if (step.status === 'RUNNING') review.interactionsSettled = await oldInteractionsSettled(ctx.get('sessionQuery'),exec.agent,plan,step,exec.signal)
+            if (step.status === 'RUNNING' && (evidenceCallId || step.executor !== 'main')) {
+              review.proof = undefined
+              const proof = step.executor !== 'main' && step.stopReason !== 'completed' ? undefined :
+                await stepReceipt(ctx.get('sessionQuery'),exec.agent,plan,step,review.turn,evidenceCallId,exec.signal)
+              if (reviews.get(exec.agent) !== review || !reviewTurn(exec.agent,tasks.worker(exec.agent.id))) throw Error('恢复回合已失效')
+              if (proof) {
+                review.proof = {ref:proof.ref,stepSeq:ctx.agents.turnBoundaryOf(exec.agent.session).lastStepStartSeq,fresh:false}
+                return JSON.stringify({...identity,step:visibleStep,evidence:proof})
+              }
+              if (evidenceCallId) throw Error('未找到本步骤匹配的成功业务回执')
+            }
+          }
+          return JSON.stringify({...identity,step:visibleStep})
+        }
+        if (section === 'plan' && own)
+          return JSON.stringify({...identity,stepId:own.id,completedStepIds:previous.map(s => s.id)})
+        if (section === 'plan') return JSON.stringify({...identity,title:plan.title,phase:plan.phase,choices:plan.choices,
+          steps:plan.steps.map(({id,stage,title,executor,status,supplement}) => {
+            const route = plan.choices.find(choice => choice.id === executor)
+            return {id,stage,title,executor,status,sourceStepId:supplement?.sourceStepId,provider:route?.provider,model:route?.model}
+          })})
+        if (!planFields.includes(section)) throw Error('未知的任务原文栏目')
+        return JSON.stringify({...identity,[section]:plan[section]})
+      }
       const plans=worker?[worker]:tasks.list(exec.agent.id)
       return JSON.stringify(plans.filter(p=>!automationTaskId || p.version===automationTaskId).map(p=>{
-        const step=p.steps.find(s=>s.status==='RUNNING')
+        const step=p.steps.find(s=>s.status==='RUNNING') ?? (['RUNNING','PAUSED','UNKNOWN'].includes(p.phase) ? currentStep(p) : undefined)
         return {...taskSummary(p),activityPause:p.activityPause,currentStep:step?.id,childId:step?.childId,runId:step?.runId,
-          ...(automationTaskId ? {steps:p.steps.map(({id,title,status,report,verification})=>({id,title,status,report,verification})),events:p.events?.slice(-12)} : {}),
+          ...(automationTaskId ? {steps:p.steps.map(({id,title,status,report,verification,supplement,failure,originalVerification})=>
+            ({id,title,status,report,verification,supplement,failure,originalVerification})),events:p.events?.slice(-12)} : {}),
           executionAgentStatus:ctx.agents.get(p.executionSessionId ?? p.sessionId)?.status ?? 'not-loaded',
           childAgentStatus:step?.childId ? ctx.agents.get(step.childId)?.status : undefined}
       }))
     },
-  }),{when:({agent})=>tasks.list(agent.id).length>0 || !!tasks.worker(agent.id)})
+  }),{when:async ({agent})=>{
+    if (tasks.list(agent.id).length || tasks.worker(agent.id)) return true
+    const run = starts.get(agent.id)
+    if (!run?.local || run.provider !== 'spawn') return false
+    // RC3 wakes the child and publishes its catalog entry in the same stack.
+    // Let that entry join the origin's write queue before checking its durable binding.
+    await Promise.resolve()
+    await queues.get(tasks.worker(run.parentSessionId)?.sessionId)
+    return !!workerAssignment(agent)
+  }})
   ctx.on('agent/pre-step', (payload, next) => {
     const {agent,turn,messages}=payload
+    if (retired.has(agent.id)) return {kind:'reject'}
     if (activities.has(agent.id)) return activities.checkpoint(payload,next)
     const p = forWorker(agent.id)
     if (p?.phase !== 'PAUSED') {
@@ -182,6 +426,8 @@ export async function apply(ctx) {
   })
 
   function refusal(exec) {
+    if (retired.has(exec.agent?.id)) return '旧 Worker 尝试已结束'
+    if (sameDecisionBatch(exec.agent)) return '请先取得本次计划更新的回执，再执行后续工作'
     if (activities.deny(exec)) return 'Activity 正在暂停，新的工具操作未执行。恢复后先核对已取得的结果。'
     const inquiry=inquiryGuard(exec)
     if (inquiry!==undefined) return inquiry || undefined
@@ -190,25 +436,36 @@ export async function apply(ctx) {
     if (exec.name === 'shaco_control_plan' && controlIntents.has(exec.agent)) return
     if (plan.phase === 'PAUSED') {
       if (ordinaryTurns.get(exec.agent) !== ctx.agents.turnBoundaryOf(exec.agent.session).lastTurn ||
-          exec.name === 'shaco_report_step' || (exec.name === 'subagent' && plan.steps.some(s => s.name === exec.arguments?.name))) return '计划已暂停，等待用户继续'
+          exec.name === 'shaco_report_step' || (exec.name === 'subagent' && plan.steps.some(s => (s.attemptName ?? s.name) === exec.arguments?.name))) return '计划已暂停，等待用户继续'
       return
     }
     if (exec.name === 'run_code') return // Nested capabilities pass through this same guard.
     if (plan.phase === 'PLANNING') return exec.name === 'shaco_submit_plan' ? undefined : '仅允许提交计划草案'
     if (plan.phase === 'DRAFT' || plan.phase === 'SUBMITTING') return '计划尚未确认入队'
-    if (plan.phase === 'UNKNOWN') return '计划状态待核对'
-    if (exec.name === 'shaco_report_step') return
+    if (exec.name === 'shaco_plan_status' && plan.executionSessionId === exec.agent.id) return
+    if (plan.phase === 'UNKNOWN') {
+      if (reviewTurn(exec.agent,plan)) {
+        if (exec.name === 'shaco_report_step' && ['RUNNING','COMPLETED'].includes(exec.arguments?.status)) return
+        const step = recoveryStep(plan)
+        if (exec.name === 'read' && step?.status === 'RUNNING' && reviews.get(exec.agent).readStepId === step.id &&
+            exec.arguments?.sandbox_permissions === undefined && !recoveryBusy(exec.agent,plan)) return
+      }
+      return '计划状态待核对'
+    }
+    if (exec.name === 'shaco_report_step' || exec.name === 'shaco_append_steps') return
     const step = plan.steps.find(s => s.status === 'RUNNING')
     if (!step) return '请先报告本步骤 RUNNING'
     if (exec.name === 'subagent') {
       const route = plan.choices.find(c => c.id === step.executor)
       const a = exec.arguments
-      if (step.attempted || !route?.provider || a?.name !== step.name || a.provider !== route.provider || a.model !== route.model ||
+      if (step.attempted || !route?.provider || a?.name !== (step.attemptName ?? step.name) || a.provider !== route.provider || a.model !== route.model ||
           a.agent_preset !== undefined || a.cwd !== undefined) return '委派身份或配置与确认版不符，或该步骤已经尝试过'
       return
     }
     if (exec.name === 'subagent_fork' || exec.name === 'send_message' || /subagent/i.test(exec.name)) return '请使用确认版的原生 subagent 委派'
     if (step.executor === 'main' || ['list_agents','wait_agent'].includes(exec.name)) return
+    if (exec.name === 'read' && plan.executionSessionId === exec.agent.id && hasSettledWorker(plan,step) &&
+        exec.arguments?.sandbox_permissions === undefined) return
     if (!canHandleChildDecision(plan,step,exec.agent.id)) return '此步骤交由所选子 Agent 执行，主控求决需等待匹配的子运行正常返回'
     if (exec.name !== 'ask_user_question') {
       if (!escalationTools.has(exec.name)) return '此步骤交由所选子 Agent 执行'
@@ -221,11 +478,35 @@ export async function apply(ctx) {
     admissions.set(exec,{version:plan.version,stepId:step.id,runId:step.runId})
   }
   ctx.tools.guard(refusal)
+  function sameDecisionBatch(agent) {
+    const recovered = reviews.get(agent)?.decidedAt
+    const appended = appendedAt.get(agent)
+    if (recovered == null && appended == null) return false
+    const seq = ctx.agents.turnBoundaryOf(agent.session).lastStepStartSeq
+    return seq != null && (seq === recovered || seq === appended)
+  }
   ctx.on('tools/execute', async (exec, next) => {
     const id = exec.agent?.id
+    if (retired.has(id)) throw Error('旧 Worker 尝试已结束')
+    if (sameDecisionBatch(exec.agent)) throw Error('请先取得本次计划更新的回执，再执行后续工作')
     if (activities.deny(exec)) throw Error('Activity 暂停期间，尚未准入的工具不执行')
     const deniedInquiry=inquiryGuard(exec)
     if (deniedInquiry) throw Error(deniedInquiry)
+    if (tasks.worker(id)?.phase === 'UNKNOWN') {
+      const denied = refusal(exec)
+      if (denied) throw Error(denied)
+      if (exec.name === 'read') {
+        const review = reviews.get(exec.agent)
+        review.proof = undefined
+        const result = await next()
+        if (!result.isError && typeof result.value?.path === 'string' && Array.isArray(result.value.lines) &&
+            reviews.get(exec.agent) === review && reviewTurn(exec.agent,tasks.worker(id))) {
+          review.proof = {ref:'read:'+exec.callId+' '+result.value.path,
+            stepSeq:ctx.agents.turnBoundaryOf(exec.agent.session).lastStepStartSeq,fresh:true}
+        }
+        return result
+      }
+    }
     const admitted=admissions.get(exec)
     if (admitted) {
       const p=tasks.worker(id)
@@ -270,22 +551,51 @@ export async function apply(ctx) {
   function observe(id, fn) {
     void enqueue(id, fn).catch(error => ctx.logger.warn('Shaco 计划事件保存失败：%s', error.message))
   }
+  function checkStopped(agent) {
+    const claim = claimedExecution.get(agent)
+    if (!claim || agent.status !== 'idle') return
+    observe(agent.id, async () => {
+      const p = tasks.worker(agent.id)
+      if (p?.phase !== 'RUNNING' || (p.resumeRequestId ?? p.requestId) !== claim.requestId ||
+          ctx.agents.get(agent.id) !== agent || agent.status !== 'idle') return
+      // RC3 closes each turn before retiring the driver; another turn may already be queued.
+      const boundary = ctx.agents.turnBoundaryOf(agent.session)
+      if (boundary.openTurnStartSeq !== null || boundary.lastTurn < claim.turn ||
+          agent.inbox.nextTurn.length || agent.inbox.nextStep.length) return
+      if (activities.has(agent.id) || handoffs.has(agent.id) || noticesOf(p).some(n => n.pending) ||
+          Array.from(starts.values()).some(run => run.parentSessionId === agent.id)) return
+      const step = currentStep(p)
+      if (!step || (step.childId && !step.stopReason)) return
+      const goal = ctx.get('goals')?.get(agent)
+      if ((goal?.phase === 'active' && goal.activation === 'armed') ||
+          ctx.get('jobs')?.list(agent.id).some(job => job.owner === agent.id && ['running','stopping'].includes(job.status))) return
+      await save({...p, phase:'UNKNOWN', issue:`执行主控第 ${boundary.lastTurn} 轮已结束，未收到步骤 ${step.id} 的完成或终止上报，执行结果待核对。`})
+    })
+  }
+  ctx.on('agent/status', ({agent, status}) => {
+    if (status === 'idle') {
+      reviews.delete(agent)
+      checkStopped(agent)
+    }
+  })
+  ctx.on('goal/changed', ({agent}) => checkStopped(agent))
   async function changeStep(id, matches, change) {
     const p = forWorker(id)
-    const index = p?.steps.findIndex(matches) ?? -1
+    const index = p?.steps.findIndex(s=>s.status==='RUNNING' && matches(s)) ?? -1
     if (!executing(p) || index < 0) return
     const steps = p.steps.slice()
     steps[index] = { ...steps[index], ...change }
     await save({ ...p, steps })
   }
   ctx.on('subagent/start', info => {
-    if (executing(forWorker(info.parentSessionId))) starts.set(info.id, info)
+    if (!retired.has(info.id) && executing(forWorker(info.parentSessionId))) starts.set(info.id, info)
   })
   function notice(worker, update) {
     observe(worker,async()=>{
       const p=tasks.worker(worker)
       if (p && (update.add || noticesOf(p).some(n=>n.pending && n.id===update.settle))) await save(p,update)
     })
+    if (update.settle) checkStopped(ctx.agents.get(worker))
   }
   ctx.on('user-questions/request',async(request,next)=>{
     const worker=request.agent?.id
@@ -297,10 +607,15 @@ export async function apply(ctx) {
     finally { if (!request.wait?.timed) notice(worker,{settle:id}) }
   },{prepend:true})
   ctx.on('agent/inbox/inserted',({agent,message})=>{
+    if (retired.has(message.source?.senderSessionId) && tasks.worker(agent.id)) {
+      agent.inbox.remove(message.id)
+      return
+    }
     if (message.source?.kind==='user-question-reply' && tasks.worker(agent.id))
       notice(agent.id,{settle:'question:'+message.source.callId})
   })
   ctx.on('session/event', (session, event) => {
+    if (event.type === 'job/settled') checkStopped(ctx.agents.get(session.id))
     if (event.type==='approval/asked') {
       const worker=tasks.worker(session.id)?session.id:starts.get(session.id)?.parentSessionId
       const p=worker && tasks.worker(worker)
@@ -318,6 +633,7 @@ export async function apply(ctx) {
           const {id,actor,callId,toolName,reason,policy}=ask
           await save({...p,lastApproval:{id,actor,callId,toolName,reason,policy,outcome:event.data.outcome,at:Date.now()}},{settle:'approval:'+id})
         })
+        checkStopped(ctx.agents.get(ask.worker))
       }
     }
     if (event.type==='tool/result') activities.toolResult(session.id,event.data.message)?.catch(e=>ctx.logger.warn('暂停结果保存失败：%s',e.message))
@@ -325,7 +641,7 @@ export async function apply(ctx) {
       const { name, childId } = event.data
       const start = starts.get(childId)
       if (!start || start.parentSessionId !== session.id) return
-      observe(session.id, () => changeStep(session.id, s => s.attempted && s.name === name && !s.childId,
+      observe(session.id, () => changeStep(session.id, s => s.attempted && (s.attemptName ?? s.name) === name && !s.childId,
         { childId, runId: start.runId }))
     }
     if (event.type === 'request/header' && starts.has(session.id)) {
@@ -342,7 +658,15 @@ export async function apply(ctx) {
     if (!executing(forWorker(info.parentSessionId))) return
     observe(info.parentSessionId, () => changeStep(info.parentSessionId, s => s.childId === info.id && s.runId === info.runId,
       { stopReason: info.stopReason }))
+    checkStopped(ctx.agents.get(info.parentSessionId))
   })
+
+  function clientSnapshot(plan) {
+    if (plan?.phase === 'UNKNOWN' && plan.executionSessionId && plan.resumeRequestId &&
+        reviews.get(ctx.agents.get(plan.executionSessionId))?.requestId === plan.resumeRequestId)
+      return {...plan,reviewing:true}
+    return plan
+  }
 
   async function handle(endpoint, request) {
     try {
@@ -371,7 +695,7 @@ export async function apply(ctx) {
         const plan = body.version === undefined ? tasks.worker(id) ?? (candidates.length === 1 ? candidates[0] : undefined) : tasks.access(id,body.version)
         if (!plan && body.version === undefined && !candidates.length) return Response.json(null)
         if (!plan) throw Error('此任务不属于当前会话或已不可用')
-        return Response.json(plan, {headers:{'Cache-Control':'no-store'}})
+        return Response.json(clientSnapshot(plan), {headers:{'Cache-Control':'no-store'}})
       }
       if (endpoint === 'save-step') {
         const updated = await enqueue(id, async () => {
@@ -384,7 +708,7 @@ export async function apply(ctx) {
       }
       if (!['execute','pause','resume'].includes(endpoint)) throw Error('未知操作')
       const updated = await operate(id,endpoint,body,signal)
-      return Response.json(tasks.access(id,updated.version))
+      return Response.json(clientSnapshot(tasks.access(id,updated.version)))
     } catch (error) { return Response.json({ error: error.message }, { status: 409 }) }
   }
 
@@ -399,6 +723,36 @@ export async function apply(ctx) {
       }
       const resume = endpoint === 'resume'
       if (resume && p.phase==='RUNNING') return p
+      if (resume && p.phase==='UNKNOWN') {
+        if (!p.executionSessionId || !p.requestId || ctx.workspaceRegistry.archivedSessionIds.includes(p.executionSessionId))
+          throw Error('原执行会话不可用，计划保持待核对')
+        const found = await ctx.sessionController.resolveAgent(p.executionSessionId)
+        if ('error' in found) throw found.error
+        const agent = found.agent
+        if (agent.id !== p.executionSessionId || ctx.agents.get(agent.id) !== agent || agent.session.header.origin === 'subagent')
+          throw Error('恢复必须使用原执行主控')
+        if (reviews.has(agent)) return p
+        const requireIdle = () => {
+          signal.throwIfAborted()
+          if (ctx.agents.get(agent.id) !== agent || agent.status !== 'idle' || recoveryBusy(agent,p) ||
+              ctx.agents.turnBoundaryOf(agent.session).openTurnStartSeq !== null)
+            throw Error('原执行会话不可用或仍有待处理工作，计划保持待核对')
+        }
+        requireIdle()
+        const requestId = randomUUID()
+        const pending = await save({...p,resumeRequestId:requestId,controlRevision:(p.controlRevision ?? 0)+1})
+        requireIdle()
+        reviews.set(agent,{requestId})
+        try {
+          const ack = await ctx.sessionController.prompt({sessionId:agent.id,requestId,mode:'queue',
+            content:[{type:'text',text:recoveryPrompt(p)}]},signal)
+          if (!ack.accepted) throw Error('未取得恢复核对指令的接纳回执')
+          return pending
+        } catch (error) {
+          reviews.delete(agent)
+          throw error
+        }
+      }
       if (resume && p.activityPause) return activities.resume(p)
       if (!resume && p.requestId) return p // No replay, including uncertain admission.
       const continuation = resume ? resumePrompt(p) : undefined

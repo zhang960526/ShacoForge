@@ -1,20 +1,31 @@
 import {nextNotices} from './notifications.js'
 
+export function processedStep(step) {
+  return step.status === 'COMPLETED' || (step.status === 'FAILED' && !!step.failure)
+}
+
+export function currentStep(plan) {
+  return plan?.steps.find(step => !processedStep(step))
+}
+
 // A plan version is its stable automation task ID. Historical rows retain their on-disk keys.
 export function taskSummary(plan) {
   const active = plan.steps.findLast(step => step.status !== 'PENDING')
   const status = plan.phase === 'FINISHED' ? (['FAILED','BLOCKED'].includes(active?.status) ? active.status : 'COMPLETED') : plan.phase
   return { automationTaskId: plan.version, originSessionId: plan.sessionId, executionSessionId: plan.executionSessionId,
     title: plan.title || plan.goal || '正在生成计划', summary: active?.title || plan.deliverables[0] || plan.goal,
-    lastApproval:plan.lastApproval, phase: plan.phase, status, completed: plan.steps.filter(s => s.status === 'COMPLETED').length, total: plan.steps.length }
+    lastApproval:plan.lastApproval, phase: plan.phase, status, completed: plan.steps.filter(s => s.status === 'COMPLETED').length,
+    processed: plan.steps.filter(processedStep).length, total: plan.steps.length }
 }
 
 export function taskHistory(before, plan, at) {
   const added = []
   if (plan.lastApproval && before?.lastApproval?.id!==plan.lastApproval.id) added.push((plan.lastApproval.actor===plan.executionSessionId?'执行主控':'子 Agent')+' · '+plan.lastApproval.toolName+' · '+plan.lastApproval.outcome+(plan.lastApproval.policy?' · policy='+plan.lastApproval.policy:'')+' · '+(plan.lastApproval.reason??''))
   if ((before?.draftRevision ?? 0) !== (plan.draftRevision ?? 0)) added.push('已保存步骤修改')
-  for (const [i, step] of plan.steps.entries()) {
-    const old = before?.steps[i]
+  const previous = new Map(before?.steps.map(step => [step.id, step]))
+  for (const step of plan.steps) {
+    const old = previous.get(step.id)
+    if (!old && step.supplement) added.push(step.id + ' · 追加任务 · ' + step.supplement.sourceStepId + ' · ' + step.title)
     if (step.childId && !old?.childId) added.push(step.id + ' · 已启动子 Agent')
     if (step.stopReason && !old?.stopReason) added.push(step.id + ' · 子 Agent ' + step.stopReason)
     if (step.status !== 'PENDING' && old?.status !== step.status)

@@ -2,6 +2,8 @@
 
 适用于 ShacoForge 0.1 的 Windows x64 本地构建。Windows 技术版本为 `0.1.0`，App ID 为 `com.shacoforge.desktop`，内部 Harness 为 `0.2.2-rc.3`。下文的本机路径以 `C:\Project\Shaco-Forge-V2.0` 为根。
 
+0.1 Release 的 NSIS 安装包和源码提交见 [ShacoForge Releases](https://github.com/zhang960526/ShacoForge/releases)。按[补丁清单](../../apps/desktop/patches/README.md)完成复放后，从 RC3 根目录执行 `pnpm run package:desktop:win:x64:unsigned`。0.1 安装包携带 S-Pixel 0.1.27、S-Auto 0.5.14 和 S-Group 0.6.1。下面的 `S5-builtin-01b` 路径和回执对应发布前的策略基线。
+
 ## 直接打开产品
 
 双击 `Shaco-Forge-Test\artifacts\S5-builtin-01b\win-unpacked\ShacoForge.exe`。也可以在 PowerShell 执行：

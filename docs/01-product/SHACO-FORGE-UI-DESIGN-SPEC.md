@@ -16,7 +16,7 @@ UI_PLUGIN_CLOSURE = NO
 
 视觉方向为 Braun / Dieter Rams 的现代工业极简：中性暖灰、低饱和、清晰信息层级与少量橙红强调。基础色值和字体层级以本文件的 V1 规范为准，沿用原有布局与功能。以 Owner 已接受的 0.3.4 视觉效果为准。
 
-`V20-UI-BRAND-VISUAL-01` 的 `0.2.0` 是早期外观候选，其配色不再作为后续设计依据。候选 `0.3.0` 使用 V1 `shaco-symbol.svg` 和独立品牌字标，通过 Theme API 与限定在 Workspace 控件的样式应用下述规则，保留用户字体偏好及已有明暗模式。该候选及其测试记录作为历史参考。 [样式候选验证](../../../Shaco-Forge-Test/runs/V20-UI-BRAND-STYLE-V1-01/report.md)
+`V20-UI-BRAND-VISUAL-01` 的 `0.2.0` 是早期外观候选，其配色不再作为后续设计依据。候选 `0.3.0` 使用 V1 `shaco-symbol.svg` 和独立品牌字标，通过 Theme API 与限定在 Workspace 控件的样式应用下述规则，保留用户字体偏好及已有明暗模式。该候选及其测试记录作为历史参考。 [样式候选验证](../../../Shaco-Forge-Test/runs/V20-UI-BRAND-STYLE-V1-01/report.md) · [V1 UI 参考图](assets/brand-v1/workspace-ui-reference.png)
 
 Windows Desktop Shell 品牌候选复用正式 V1 Logo，接入原生窗口、托盘和 About。固定 RC3 补丁复放和定向验证通过，Windows 实际 Shell 显示为 `NOT_TESTED`。 [Shell 补丁](../../apps/desktop/patches/README.md) · [任务证据](../../../Shaco-Forge-Test/runs/V20-S1-DESKTOP-SHELL-BRAND-01/report.md)
 
